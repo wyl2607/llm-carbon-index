@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pipeline.config as config
+from pipeline.grid import _load_annual
 from pipeline.types import ModelEstimate
 
 
@@ -139,9 +140,28 @@ def grid_replay(data_date: str) -> Callable[[str], tuple[float, str, str]]:
             rec["source_id"],
         )
 
+    # Fallback parity with pipeline.grid.carbon_intensity: a region the frozen
+    # snapshot predates (e.g. "cn-east", introduced after that date's run) still has
+    # an annual-factor row, and the live pipeline would have returned it labelled
+    # "annual_factor" instead of failing. Reuse grid.py's loader rather than
+    # re-parsing the YAML here. The hardcoded/seeded default rows are deliberately
+    # NOT consulted: absence from both the snapshot and annual_factors.yaml is a
+    # data error that must still raise.
+    annual: list[dict] | None = None
+
     def _lookup(region: str) -> tuple[float, str, str]:
-        if region not in table:
-            raise KeyError(f"region {region!r} absent from snapshot {data_date}")
-        return table[region]
+        nonlocal annual
+        if region in table:
+            return table[region]
+        if annual is None:
+            annual = _load_annual()
+        for entry in annual:
+            if entry.get("region") == region and entry.get("gco2_per_kwh") is not None:
+                return (
+                    float(entry["gco2_per_kwh"]),
+                    "annual_factor",
+                    entry.get("source_id", "C-GRID-DEFAULT-400"),
+                )
+        raise KeyError(f"region {region!r} absent from snapshot {data_date}")
 
     return _lookup

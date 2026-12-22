@@ -18,7 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pipeline.config as config  # noqa: E402
 from pipeline.manifest import sha256_file  # noqa: E402
-from pipeline.snapshot import capability_replay, write_snapshot  # noqa: E402
+from pipeline.snapshot import (  # noqa: E402
+    capability_replay,
+    grid_replay,
+    write_snapshot,
+)
 
 DATE = "2026-06-14"
 SECRET_MARKERS = ("api_key", "apikey", "authorization", "bearer", "x-api-key", "secret")
@@ -112,3 +116,45 @@ def test_committed_snapshots_all_carry_frozen_capability() -> None:
     assert dates, "committed snapshots missing"
     missing = [p.name for p in dates if not (p / "capability.yaml").exists()]
     assert not missing, f"snapshots without a frozen capability.yaml: {missing}"
+
+
+def _seed_grid_snapshot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Point SNAPSHOTS_DIR at a fake date whose frozen grid only knows us-east."""
+    monkeypatch.setattr(config, "SNAPSHOTS_DIR", tmp_path / "snapshots")
+    grid_dir = config.SNAPSHOTS_DIR / DATE / "grid"
+    grid_dir.mkdir(parents=True)
+    (grid_dir / "us-east.json").write_text(
+        json.dumps(
+            {
+                "region": "us-east",
+                "gco2_per_kwh": 350.0,
+                "grid_source": "annual_factor",
+                "source_id": "C-GRID-US-EAST-350",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_grid_replay_keeps_frozen_value_for_present_region(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_grid_snapshot(tmp_path, monkeypatch)
+    # 350 (snapshot) != 380 (live annual row): replay must not re-resolve a frozen region.
+    assert grid_replay(DATE)("us-east") == (350.0, "annual_factor", "C-GRID-US-EAST-350")
+
+
+def test_grid_replay_falls_back_to_annual_factor_for_absent_region(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A region introduced after the snapshot date mirrors grid.py's annual fallback."""
+    _seed_grid_snapshot(tmp_path, monkeypatch)
+    assert grid_replay(DATE)("cn-east") == (562.0, "annual_factor", "C-GRID-MEE-2022")
+
+
+def test_grid_replay_raises_for_region_absent_everywhere(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_grid_snapshot(tmp_path, monkeypatch)
+    with pytest.raises(KeyError, match="atlantis-grid"):
+        grid_replay(DATE)("atlantis-grid")
