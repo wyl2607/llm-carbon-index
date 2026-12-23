@@ -145,10 +145,29 @@ export interface SensitivityDriver {
   rank: number;
 }
 
+export interface DefaultChoiceAlternative {
+  label: string;
+  value: number;
+  total_co2_kg_mid: number;
+  swing_pct: number;
+}
+
+export interface DefaultChoice {
+  id: string;
+  source_id: string;
+  unit: string;
+  default_value: number;
+  models: number;
+  co2_mid_share: number;
+  alternatives: DefaultChoiceAlternative[];
+}
+
 export interface SensitivityData {
   data_date: string;
   drivers: SensitivityDriver[];
   dominant: string;
+  headline_co2_kg_mid?: number;
+  default_choices?: DefaultChoice[];
 }
 
 
