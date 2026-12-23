@@ -5,8 +5,17 @@ This module covers the other silent-staleness class: hard-coded capability / ene
 scores whose ``accessed`` dates drift while CI stays green.
 
 Policy (days since ``accessed``):
-  - Q-AAII-V41 (Artificial Analysis Intelligence Index): 45d — drifts often
+  - Q-AAII-V41 (Artificial Analysis Intelligence Index): 45d — frozen since
+    2026-12-23 at v4.3.2 (AA moved to v5.1 and no longer publishes scores for
+    these models); exempt only while its complete ``frozen`` marker stays valid
   - AI Energy Score entries (title contains "AI Energy Score"): 90d
+
+An entry past its max age is exempt only when it has a complete, valid ``frozen``
+marker: a mapping with non-empty string ``version``, ``since``, ``reason`` and
+``review_when``; ``since`` is a valid YYYY-MM-DD date, not in the future and not
+before ``accessed``; and ``frozen.version`` equals the entry's own ``version``.
+Missing/unparsable ``accessed`` still alarms even with a marker. Frozen entries
+are listed on every run.
 
 Does not mutate data. Callers open an issue / fail a scheduled job when stale.
 """
@@ -31,6 +40,8 @@ VOLATILE_SOURCE_MAX_AGE_DAYS: dict[str, int] = {
 AI_ENERGY_TITLE_SUBSTRING = "AI Energy Score"
 AI_ENERGY_MAX_AGE_DAYS = 90
 
+FROZEN_MARKER_FIELDS = ("version", "since", "reason", "review_when")
+
 
 @dataclass(frozen=True)
 class StaleSource:
@@ -41,6 +52,17 @@ class StaleSource:
     location: str
 
 
+@dataclass(frozen=True)
+class FrozenSnapshot:
+    source_id: str
+    version: str
+    accessed: str
+    since: str
+    reason: str
+    review_when: str
+    location: str
+
+
 def _parse_accessed(raw: object) -> date | None:
     if not isinstance(raw, str) or not raw.strip():
         return None
@@ -48,6 +70,33 @@ def _parse_accessed(raw: object) -> date | None:
         return datetime.strptime(raw.strip()[:10], "%Y-%m-%d").date()
     except ValueError:
         return None
+
+
+def _valid_frozen_marker(
+    entry: dict, accessed: date | None, today: date
+) -> dict[str, str] | None:
+    """Return the validated frozen marker, or None if absent/incomplete/invalid."""
+    marker = entry.get("frozen")
+    if not isinstance(marker, dict):
+        return None
+    values: dict[str, str] = {}
+    for field in FROZEN_MARKER_FIELDS:
+        raw = marker.get(field)
+        if not isinstance(raw, str) or not raw.strip():
+            return None
+        values[field] = raw
+    if accessed is None:
+        return None
+    entry_version = entry.get("version")
+    if not isinstance(entry_version, str) or values["version"] != entry_version:
+        return None
+    try:
+        since = datetime.strptime(values["since"], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    if since > today or since < accessed:
+        return None
+    return {**values, "since": since.isoformat()}
 
 
 def _age_days(accessed: date, today: date) -> int:
@@ -88,7 +137,7 @@ def check_registry_ages(
             )
             continue
         age = _age_days(accessed, today)
-        if age > max_age:
+        if age > max_age and _valid_frozen_marker(entry, accessed, today) is None:
             stale.append(
                 StaleSource(
                     source_id=sid,
@@ -149,7 +198,7 @@ def check_capability_yaml_ages(
             )
             continue
         age = _age_days(accessed, today)
-        if age > max_age:
+        if age > max_age and _valid_frozen_marker(entry, accessed, today) is None:
             stale.append(
                 StaleSource(
                     source_id=sid,
@@ -175,18 +224,76 @@ def find_stale_static_sources(*, today: date | None = None) -> list[StaleSource]
     return check_registry_ages(registry, today=today) + check_capability_yaml_ages(today=today)
 
 
+def _frozen_snapshots_for(
+    entries: Iterable[object], location: str, today: date
+) -> list[FrozenSnapshot]:
+    frozen: list[FrozenSnapshot] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        sid = entry.get("id")
+        if not isinstance(sid, str) or not sid:
+            continue
+        accessed = _parse_accessed(entry.get("accessed"))
+        marker = _valid_frozen_marker(entry, accessed, today)
+        if marker is None or accessed is None:
+            continue
+        frozen.append(
+            FrozenSnapshot(
+                source_id=sid,
+                version=marker["version"],
+                accessed=accessed.isoformat(),
+                since=marker["since"],
+                reason=marker["reason"],
+                review_when=marker["review_when"],
+                location=location,
+            )
+        )
+    return frozen
+
+
+def find_frozen_snapshots(*, today: date | None = None) -> list[FrozenSnapshot]:
+    """Scan registry + capability YAML for valid frozen snapshots."""
+    today = today or date.today()
+    try:
+        with open(PROVENANCE_SOURCES_PATH, encoding="utf-8") as f:
+            registry = yaml.safe_load(f) or []
+    except Exception:
+        registry = []
+    if not isinstance(registry, list):
+        registry = []
+    try:
+        with open(CAPABILITY_PATH, encoding="utf-8") as f:
+            doc = yaml.safe_load(f)
+    except Exception:
+        doc = None
+    cap_sources = doc.get("sources") if isinstance(doc, dict) else None
+    if not isinstance(cap_sources, list):
+        cap_sources = []
+    return _frozen_snapshots_for(
+        registry, "data/provenance/sources.yaml", today
+    ) + _frozen_snapshots_for(cap_sources, _rel(CAPABILITY_PATH), today)
+
+
 def main() -> int:
     stale = find_stale_static_sources()
+    frozen = find_frozen_snapshots()
     if not stale:
         print("static source ages: OK")
-        return 0
-    print("static source ages: STALE")
-    for item in stale:
+    else:
+        print("static source ages: STALE")
+        for item in stale:
+            print(
+                f"  - {item.source_id} accessed={item.accessed} "
+                f"age={item.age_days}d max={item.max_age_days}d @ {item.location}"
+            )
+    print("frozen snapshots (not age-checked):")
+    for item in frozen:
         print(
-            f"  - {item.source_id} accessed={item.accessed} "
-            f"age={item.age_days}d max={item.max_age_days}d @ {item.location}"
+            f"  - {item.source_id} version={item.version} accessed={item.accessed} "
+            f"since={item.since} review_when={item.review_when} @ {item.location}"
         )
-    return 1
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":

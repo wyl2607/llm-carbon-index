@@ -326,6 +326,8 @@ export const translations = {
     ],
     frUnavailable: 'Frontier data is not present in this dataset yet. Re-run the pipeline with the capability data seeded.',
     frSnapshotLine: (ver: string, date: string) => `${ver} · snapshot as of ${date}.`,
+    frozenSnapshotNote: (ver: string, date: string) =>
+      `Capability scores are ${ver} as of ${date}, frozen because the source moved to v5.1 and no longer publishes scores for these models. Do not compare them with v5.1 scores; the headline CO₂ does not use them (they only feed the efficiency frontier).`,
 
     // Rankings page
     rankTitle: 'Greenest models',
@@ -692,6 +694,8 @@ export const translations = {
     ],
     frUnavailable: '此数据集尚不含前沿数据。请在已注入能力数据后重新运行流水线。',
     frSnapshotLine: (ver: string, date: string) => `${ver} · 快照截至 ${date}。`,
+    frozenSnapshotNote: (ver: string, date: string) =>
+      `能力分数来自 ${ver}（数据截至 ${date}），已冻结，因为该来源已升级至 v5.1 且不再为这些模型公布分数。请勿将这些分数与 v5.1 分数比较；主指标 CO₂ 不使用这些分数（仅用于效率前沿）。`,
 
     // 排行榜页
     rankTitle: '最环保模型',
@@ -1050,6 +1054,8 @@ export const translations = {
     ],
     frUnavailable: 'Frontier-Daten sind in diesem Datensatz noch nicht enthalten. Pipeline mit eingespielten Fähigkeitsdaten erneut ausführen.',
     frSnapshotLine: (ver: string, date: string) => `${ver} · Snapshot Stand ${date}.`,
+    frozenSnapshotNote: (ver: string, date: string) =>
+      `Die Fähigkeitswerte stammen aus dem ${ver} (Stand ${date}) und sind eingefroren, weil die Quelle auf v5.1 umgestiegen ist und für diese Modelle keine Werte mehr veröffentlicht. Diese Werte nicht mit v5.1-Werten vergleichen; die CO₂-Hauptkennzahl verwendet sie nicht (sie fließen nur in die Effizienz-Frontier ein).`,
 
     // Rangliste-Seite
     rankTitle: 'Umweltfreundlichste Modelle',

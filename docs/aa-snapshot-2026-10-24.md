@@ -15,6 +15,23 @@ the scale. Do not interpret the difference as model capability regression.
 Keep source ID `Q-AAII-V41` stable; version metadata now records the observed
 v4.3.2. Historical outputs and frozen replay inputs remain unchanged.
 
+## Frozen since 2026-12-23
+
+Checked 2026-12-23: Artificial Analysis now publishes index v5.1. For our six
+models it no longer publishes a score (the model pages for
+`deepseek-v4-flash-0420`, `deepseek-v4-pro-0424` and `minimax-m3` are marked
+deprecated and show N/A; `gemini-3.5-flash`, `gpt-5.5` and `claude-opus-4.8`
+have no score row on the leaderboard). The same six rows therefore cannot be
+re-transcribed, and v4.3.2 scores are on a different scale from v5.1 scores and
+must not be compared or mixed. The `Q-AAII-V41` snapshot is marked `frozen`
+(since 2026-12-23) in `data/provenance/sources.yaml` and
+`data/model_capability.yaml`.
+
+Review condition: when a successor model in our crosswalk has both a published
+v5.1 score and a measured energy value in `data/energy/intensity.yaml`,
+re-transcribe the whole set on v5.1. These scores feed only the efficiency
+frontier and `fleet_rightsizing`, not the headline CO₂.
+
 ## Transcription evidence
 
 Offsets below are zero-based **bytes in the original fetched HTML**, before

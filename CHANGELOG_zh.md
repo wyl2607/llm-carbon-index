@@ -11,6 +11,7 @@
 - 网页概览页和方法论页新增“主指标背后的默认值”说明，标出两项默认值的占比与敏感度 (#149)。
 ### 变更
 - 输入列表（crosswalk、closed models、vendor claims）以及市场残差下限改为 fail closed：文件不可读、格式错误或缺少键时直接中止运行，不再静默回退为空列表或默认值 (#149)。
+- `Q-AAII-V41` 能力快照（Artificial Analysis Intelligence Index v4.3.2）在 `data/provenance/sources.yaml` 与 `data/model_capability.yaml` 中标记为自 2026-12-23 起冻结，因为 Artificial Analysis 已升级至 v5.1 且不再为这些模型公布分数；新鲜度门禁仍对所有 `E-*` 来源告警，前沿页面显示冻结快照说明 (#285)。
 - 已发布的数字没有变化。
 
 ## [0.10.0] - 2026-09-30 (能耗区间 Gap 与未映射模型电网 Fallback)
