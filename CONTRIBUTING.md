@@ -94,11 +94,22 @@ injected only into the `pipeline-refresh` workflow — never readable locally. S
 
 ### Capability scores (efficiency frontier)
 `data/model_capability.yaml` is a **pinned, cited snapshot** of the Artificial
-Analysis Intelligence Index v4.1, taken at each model's **maximum reasoning
-effort** (source `Q-AAII-V41`). The index drifts weekly — refresh deliberately,
-transcribe published values, never estimate. The 2026 model roster
+Analysis Intelligence Index v4.3.2, taken at each model's **maximum reasoning
+effort** (source `Q-AAII-V41`). It is **frozen since 2026-12-23**: Artificial
+Analysis moved to v5.1 and no longer publishes scores for these six models, so
+the snapshot cannot be re-transcribed and v4.3.2 scores are not comparable with
+v5.1 scores. The frozen status is recorded with a `frozen` marker (`version`,
+`since`, `reason`, `review_when`) in both `data/provenance/sources.yaml` and
+`data/model_capability.yaml`. The freshness check exempts an entry from age
+alarms only when that marker is complete and valid (`since` is a real date, not
+in the future and not before `accessed`) and `frozen.version` equals the entry's
+own `version`, so a later re-transcription that forgets to remove the marker
+alarms again. Never use the marker to silence a source that can still be
+re-checked. Review condition: when a successor model in our crosswalk has both a
+published v5.1 score and a measured energy value in `data/energy/intensity.yaml`,
+re-transcribe the whole set on v5.1. The 2026 model roster
 (`claude-4.8-opus`, `gpt-5.5`, `deepseek-v4-*`, `minimax-m3`, `gemini-3.5-flash`)
-is real and AA publishes scores for it — no need to re-check whether it's fictional.
+is real; AA no longer publishes v5.1 scores for it.
 
 ### Agent / cheap-model + Grok review workflow (for data+UI+secret tasks)
 This project is frequently developed via the automation rig (cheap models in isolated worktrees + Grok as reviewer/integrator). Successful pattern observed on EIA + efficiency-frontier (2026-06-18/19):

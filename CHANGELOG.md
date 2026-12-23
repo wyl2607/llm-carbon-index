@@ -11,6 +11,7 @@ All notable changes to this project are documented here. Format loosely follows
 - The Overview and Methodology pages show a "Defaults behind the headline" note with the share and sensitivity of both defaults (#149).
 ### Changed
 - Input lists (crosswalk, closed models, vendor claims) and the market residual floor now fail closed instead of silently falling back to empty/default values (#149).
+- The `Q-AAII-V41` capability snapshot (Artificial Analysis Intelligence Index v4.3.2) is marked `frozen` since 2026-12-23 in `data/provenance/sources.yaml` and `data/model_capability.yaml`, because AA moved to v5.1 and no longer publishes scores for these models; the freshness gate still alarms for every `E-*` source, and the frontier page shows a frozen-snapshot note (#285). No published number changes.
 - No published number changes.
 
 ## [0.10.0] - 2026-09-30 (Energy band gap & unmapped grid fallback)

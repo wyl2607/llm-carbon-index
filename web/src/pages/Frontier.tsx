@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { usePageData } from '../lib/outletContext';
 import { useI18n } from '../lib/i18n';
+import { FrozenSnapshotNote } from '../components/FrozenSnapshotNote';
 import { nf, formatCO2Parts } from '../lib/format';
 import { tokens } from '../theme/tokens';
 import type { Model, Range } from '../types';
@@ -129,6 +130,11 @@ export default function Frontier() {
         <p className="text-xs text-[var(--text-muted)] font-mono">
           {tt.frSnapshotLine(fleet.capability_index_version, fleet.capability_index_accessed)}
         </p>
+        <FrozenSnapshotNote
+          version={fleet.capability_index_version}
+          accessed={fleet.capability_index_accessed}
+          lang={lang}
+        />
       </header>
 
       {/* Headline avoidable-CO₂ card */}

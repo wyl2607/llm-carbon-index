@@ -349,8 +349,12 @@ Artificial Analysis's intelligence-vs-price frontier. Implementation: `pipeline/
 
 **The two axes.**
 - **X — capability**: the Artificial Analysis Intelligence Index v4.3.2 (0–100 composite), a pinned, cited
-  snapshot in `data/model_capability.yaml` (source `Q-AAII-V41`, accessed 2026-10-24; the index drifts
-  weekly → snapshot, not a live pull). Each value is transcribed from the public leaderboard or
+  snapshot in `data/model_capability.yaml` (source `Q-AAII-V41`, accessed 2026-10-24). It is
+  **frozen since 2026-12-23**: Artificial Analysis moved to index v5.1 and no longer publishes
+  scores for these six models, so the snapshot cannot be re-transcribed and v4.3.2 scores must not
+  be compared or mixed with v5.1 scores. Review condition: when a successor model in our crosswalk
+  has both a published v5.1 score and a measured energy value in `data/energy/intensity.yaml`,
+  re-transcribe the whole set on v5.1. Each value is transcribed from the public leaderboard or
   linked model page at the model's **maximum reasoning effort** (the configuration AA ranks on); none is estimated. Scores are
   mapped to each OpenRouter slug via the `capability_key` field in `data/model_crosswalk.yaml`. Models
   with no published score get `capability_index: null` + flag `FALLBACK_CAPABILITY` and are excluded
