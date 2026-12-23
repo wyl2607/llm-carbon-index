@@ -601,9 +601,10 @@ def test_load_yaml_dict_success(tmp_path):
     assert result == {"pue": {"low": 1.1, "mid": 1.25, "high": 1.56}}
 
 
-def test_load_yaml_list_missing_file(tmp_path):
+def test_load_yaml_list_missing_file_fails_the_run(tmp_path):
     p = tmp_path / "does_not_exist.yaml"
-    assert _load_yaml_list(p) == []
+    with pytest.raises(FileNotFoundError):
+        _load_yaml_list(p)
 
 
 def test_load_yaml_dict_missing_file_fails_the_run(tmp_path):
@@ -613,11 +614,12 @@ def test_load_yaml_dict_missing_file_fails_the_run(tmp_path):
         _load_yaml_dict(p)
 
 
-def test_load_yaml_list_bad_yaml_format(tmp_path):
-    """Parse error -> empty list (exact original except behavior)."""
+def test_load_yaml_list_bad_yaml_format_fails_the_run(tmp_path):
+    """Parse error fails the run instead of silently treating the list as empty."""
     p = tmp_path / "bad.yaml"
     p.write_text("key: [ unclosed: list", encoding="utf-8")
-    assert _load_yaml_list(p) == []
+    with pytest.raises(yaml.YAMLError):
+        _load_yaml_list(p)
 
 
 def test_load_yaml_dict_bad_yaml_format_fails_the_run(tmp_path):
@@ -627,11 +629,12 @@ def test_load_yaml_dict_bad_yaml_format_fails_the_run(tmp_path):
         _load_yaml_dict(p)
 
 
-def test_load_yaml_list_wrong_top_level_type(tmp_path):
-    """YAML is a dict but list expected -> empty (if check fails)."""
+def test_load_yaml_list_wrong_top_level_type_fails_the_run(tmp_path):
+    """YAML is a dict but list expected -> ValueError (fail closed)."""
     p = tmp_path / "dict_not_list.yaml"
     p.write_text("foo: bar\n", encoding="utf-8")
-    assert _load_yaml_list(p) == []
+    with pytest.raises(ValueError):
+        _load_yaml_list(p)
 
 
 def test_load_yaml_dict_wrong_top_level_type_fails_the_run(tmp_path):

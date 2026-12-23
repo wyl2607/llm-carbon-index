@@ -32,26 +32,19 @@ from pipeline.water import water_liters
 
 
 def _load_yaml_list(path: Path) -> list[dict]:
-    """Load a YAML file expected to be a list of dicts.
+    """Load a YAML file that must be a top-level list (crosswalk, closed_models,
+    vendor_claims).
 
-    Replicates the exact original pattern used for crosswalk, closed_models,
-    vendor_claims etc.:
-      - utf-8 open
-      - yaml.safe_load
-      - if list: keep only dict items
-      - ANY exception (FileNotFound, parse error, etc.) or wrong type -> []
-    This ensures 100% identical fallback behavior and is the direct analogue
-    of the _as_range extraction.
+    Fails the run instead of returning []: an unreadable input list must not
+    silently publish numbers computed as if there were no crosswalk, closed
+    models, or vendor claims. Open/parse errors propagate; a non-list top level
+    raises ValueError. Keeps only dict items.
     """
-    items: list[dict] = []
-    try:
-        with open(path, encoding="utf-8") as f:
-            loaded = yaml.safe_load(f)
-            if isinstance(loaded, list):
-                items = [e for e in loaded if isinstance(e, dict)]
-    except Exception:
-        items = []
-    return items
+    with open(path, encoding="utf-8") as f:
+        loaded = yaml.safe_load(f)
+    if not isinstance(loaded, list):
+        raise ValueError(f"{path} must be a YAML list, got {type(loaded).__name__}")
+    return [e for e in loaded if isinstance(e, dict)]
 
 
 def _load_yaml_dict(path: Path) -> dict:
@@ -131,9 +124,9 @@ def estimate(
     # Market-based residual floor (C-MARKET-RESIDUAL): annual REC/PPA matching is
     # NOT 24/7 carbon-free, so market-based CO2 must never collapse to a false 0.
     # Sourced form is a dict {source_id, value, source}; a bare scalar is also accepted.
-    _mrf = factors.get("market_residual_floor", 0.10)
+    _mrf = factors["market_residual_floor"]
     if isinstance(_mrf, dict):
-        _mrf = _mrf.get("value", 0.10)
+        _mrf = _mrf["value"]
     market_residual_floor = float(_mrf)
 
     results: list[ModelEstimate] = []

@@ -22,7 +22,7 @@ from pipeline.fairness import indistinguishable_tiers, rank_stability
 from pipeline.frontier import annotate_models, compute_fleet_rightsizing
 from pipeline.precision import energy_tier, grid_tier, precision_fractions
 from pipeline.provenance import compact_sources, load_sources
-from pipeline.sensitivity import oat_sensitivity
+from pipeline.sensitivity import default_choice_sensitivity, oat_sensitivity
 from pipeline.slugs import normalize_slug
 from pipeline.types import ModelEstimate, NormalizedRecord
 
@@ -547,10 +547,15 @@ def write_sensitivity_json(doc: dict) -> None:
     report = oat_sensitivity(models)
     report["data_date"] = data_date
     # Canonical field order per DATA_SCHEMAS.md §8: data_date first, then drivers, dominant.
+    intensity_table = _load_yaml_dict(config.INTENSITY_PATH)
     ordered: dict = {
         "data_date": report.pop("data_date"),
         "drivers": report["drivers"],
         "dominant": report["dominant"],
+        "headline_co2_kg_mid": round(
+            float(doc["totals"]["co2_kg"]["mid"]), 2
+        ),
+        "default_choices": default_choice_sensitivity(models, intensity_table),
     }
     sens_path = config.SENSITIVITY_PATH
     sens_path.parent.mkdir(parents=True, exist_ok=True)
