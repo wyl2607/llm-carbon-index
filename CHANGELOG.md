@@ -5,6 +5,14 @@
 All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+### Added
+- `sensitivity.json` now carries `headline_co2_kg_mid` and `default_choices`, showing the share of the headline CO₂ mid that rests on the `E-CLASS-GAP` energy band and the unmapped-grid default, and the headline mid under each alternative (#149).
+- The Overview and Methodology pages show a "Defaults behind the headline" note with the share and sensitivity of both defaults (#149).
+### Changed
+- Input lists (crosswalk, closed models, vendor claims) and the market residual floor now fail closed instead of silently falling back to empty/default values (#149).
+- No published number changes.
+
 ## [0.10.0] - 2026-09-30 (Energy band gap & unmapped grid fallback)
 ### Changed
 - **New `E-CLASS-GAP` fallback band for 15 < active params ≤ 30B** (0.0005 / 0.00245 / 0.012 Wh per output token), bracketed by the SMALL and LARGE classes; bands now carry `min_active_params_b`. Previously 16B/18B-active models fell into E-CLASS-LARGE, which is sourced for 30–100B (#149).

@@ -5,6 +5,14 @@
 
 本项目的所有显著变更均记录于此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/)。
 
+## [Unreleased]
+### 新增
+- `sensitivity.json` 新增 `headline_co2_kg_mid` 与 `default_choices`，展示主指标 CO₂ 中值有多少来自 `E-CLASS-GAP` 能耗区间与未映射模型电网默认值，以及在仅替换该默认值时的主指标中值 (#149)。
+- 网页概览页和方法论页新增“主指标背后的默认值”说明，标出两项默认值的占比与敏感度 (#149)。
+### 变更
+- 输入列表（crosswalk、closed models、vendor claims）以及市场残差下限改为 fail closed：文件不可读、格式错误或缺少键时直接中止运行，不再静默回退为空列表或默认值 (#149)。
+- 已发布的数字没有变化。
+
 ## [0.10.0] - 2026-09-30 (能耗区间 Gap 与未映射模型电网 Fallback)
 ### 变更
 - **新增 `E-CLASS-GAP` 15-30B 激活参数能耗区间**（0.0005 / 0.00245 / 0.012 Wh/输出 Token），介于 SMALL 和 LARGE 之间；原有的能耗阶梯现附带 `min_active_params_b`。在此之前，16B/18B 激活参数的模型会落入适用于 30–100B 的 E-CLASS-LARGE 区间 (#149)。

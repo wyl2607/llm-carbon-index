@@ -4,6 +4,14 @@
 
 Alle bemerkenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+### Hinzugefügt
+- `sensitivity.json` enthält jetzt `headline_co2_kg_mid` und `default_choices`: Sie zeigen den Anteil des Headline-CO₂-Mittelwerts aus dem `E-CLASS-GAP`-Energieband und dem Standardwert für nicht zugeordnete Netze sowie den Headline-Mittelwert bei Austausch nur dieses Standardwerts (#149).
+- Die Übersichts- und Methodikseiten zeigen einen Hinweis „Standardwerte hinter dem Headline-Wert“ mit Anteil und Sensitivität beider Standardwerte (#149).
+### Geändert
+- Eingabelisten (Crosswalk, Closed Models, Vendor Claims) und der Marktrest-Floor schlagen jetzt fehl (fail closed), statt still auf leere Listen oder Standardwerte zurückzufallen (#149).
+- Keine veröffentlichten Zahlen ändern sich.
+
 ## [0.10.0] - 2026-09-30 (Energiebandlücke & nicht zugeordneter Netz-Fallback)
 ### Geändert
 - **Neues `E-CLASS-GAP` Fallback-Band für 15 < aktive Parameter ≤ 30B** (0.0005 / 0.00245 / 0.012 Wh pro Ausgabe-Token), eingeklammert von den Klassen SMALL und LARGE; Bänder enthalten jetzt `min_active_params_b`. Zuvor fielen Modelle mit 16B/18B aktiven Parametern in E-CLASS-LARGE, das für 30–100B bestimmt ist (#149).

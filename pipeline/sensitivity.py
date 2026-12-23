@@ -210,3 +210,116 @@ def oat_sensitivity(models: list[dict]) -> dict:
     dominant = drivers[0]["assumption"] if drivers else ""
 
     return {"drivers": drivers, "dominant": dominant}
+
+
+def default_choice_sensitivity(models: list[dict], intensity_table: dict) -> list[dict]:
+    """Show what the headline CO2 mid would be if ONLY one methodology default changed.
+
+    Two defaults carry most of the headline:
+      - energy_band_gap: rows on E-CLASS-GAP (15-30B active params) vs the
+        neighbouring E-CLASS-SMALL / E-CLASS-LARGE fallback bands from
+        intensity_table. Gap rows have no idle term, so swap wh linearly.
+      - unmapped_grid: rows flagged UNMAPPED_SLUG, using their own annual grid
+        range low/high instead of the default carbon_intensity_gco2_kwh. CO2
+        scales linearly with grid intensity.
+
+    Returns one entry per default that at least one model uses, [] when baseline
+    is 0. Pure function: no I/O.
+    """
+    baseline = sum(float(m.get("co2_kg", {}).get("mid", 0.0)) for m in models)
+    if baseline == 0.0:
+        return []
+
+    def _entry(
+        entry_id: str,
+        source_id: str,
+        unit: str,
+        default_value: float,
+        rows: list[dict],
+        co2_of_row: list[float],
+        alternatives: list[tuple[str, float, list[float]]],
+    ) -> dict:
+        # alternatives: (label, reported value, per-row replacement co2 mids)
+        share = sum(co2_of_row) / baseline
+        alts = []
+        for label, value, alt_mids in alternatives:
+            total = baseline + sum(a - o for a, o in zip(alt_mids, co2_of_row, strict=True))
+            alts.append({
+                "label": label,
+                "value": value,
+                "total_co2_kg_mid": round(total, 0),
+                "swing_pct": round((total - baseline) / baseline * 100.0, 1),
+            })
+        return {
+            "id": entry_id,
+            "source_id": source_id,
+            "unit": unit,
+            "default_value": default_value,
+            "models": len(rows),
+            "co2_mid_share": round(share, 4),
+            "alternatives": alts,
+        }
+
+    choices: list[dict] = []
+
+    # --- energy_band_gap ------------------------------------------------------
+    gap_rows = [m for m in models if m.get("energy_source_id") == "E-CLASS-GAP"]
+    if gap_rows:
+        bands = intensity_table["parameter_class_fallback"]
+        by_sid = {b["source_id"]: b for b in bands}
+        default_wh = float(
+            by_sid["E-CLASS-GAP"]["wh_per_output_token"]["mid"]
+        )
+        gap_mids = [float(m["co2_kg"]["mid"]) for m in gap_rows]
+        alt_band_ids = [
+            b["source_id"] for b in bands if b["source_id"] in ("E-CLASS-SMALL", "E-CLASS-LARGE")
+        ]
+        alternatives = []
+        for sid in alt_band_ids:
+            alt_wh = float(by_sid[sid]["wh_per_output_token"]["mid"])
+            alt_mids = [mid * alt_wh / default_wh for mid in gap_mids]
+            alternatives.append((sid, alt_wh, alt_mids))
+        choices.append(_entry(
+            "energy_band_gap",
+            "E-CLASS-GAP",
+            "Wh/output token",
+            default_wh,
+            gap_rows,
+            gap_mids,
+            alternatives,
+        ))
+
+    # --- unmapped_grid --------------------------------------------------------
+    unmapped_rows = [
+        m for m in models if "UNMAPPED_SLUG" in (m.get("flags") or [])
+    ]
+    if unmapped_rows:
+        first = unmapped_rows[0]
+        default_g = float(first["carbon_intensity_gco2_kwh"])
+        grange = first["carbon_intensity_gco2_kwh_range"]
+        unmapped_mids = [float(m["co2_kg"]["mid"]) for m in unmapped_rows]
+
+        def _scaled(endpoint: str) -> list[float]:
+            out = []
+            for m, mid in zip(unmapped_rows, unmapped_mids, strict=True):
+                row_g = float(m["carbon_intensity_gco2_kwh"])
+                row_alt = float(m["carbon_intensity_gco2_kwh_range"][endpoint])
+                out.append(mid * row_alt / row_g)
+            return out
+
+        low_v = float(grange["low"])
+        high_v = float(grange["high"])
+        choices.append(_entry(
+            "unmapped_grid",
+            "C-GRID-UNMAPPED-ANNUAL",
+            "gCO2/kWh",
+            default_g,
+            unmapped_rows,
+            unmapped_mids,
+            [
+                ("lowest_region", low_v, _scaled("low")),
+                ("highest_region", high_v, _scaled("high")),
+            ],
+        ))
+
+    return choices

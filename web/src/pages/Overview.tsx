@@ -1,6 +1,7 @@
 import { ScopeDisclaimerBanner } from '../components/ScopeDisclaimerBanner';
 import { PrecisionBanner } from '../components/PrecisionBanner';
 import { FairnessNote } from '../components/FairnessNote';
+import { DefaultChoicesNote } from '../components/DefaultChoicesNote';
 import { DataHealthPanel } from '../components/DataHealthPanel';
 import { GroupToggle, type GroupBy } from '../components/GroupToggle';
 import { Co2BarChart } from '../components/Co2BarChart';
@@ -150,6 +151,10 @@ export default function Overview() {
         />
         <PrecisionBanner precision={data.totals?.precision} lang={lang} />
         <FairnessNote fairness={data.totals?.fairness} lang={lang} />
+      </div>
+
+      <div className="mb-6">
+        <DefaultChoicesNote sensData={sensData} lang={lang} />
       </div>
 
       {sample && (

@@ -1,9 +1,10 @@
 import { usePageData } from '../lib/outletContext';
+import { DefaultChoicesNote } from '../components/DefaultChoicesNote';
 import { useI18n } from '../lib/i18n';
 import { ExternalLink, ShieldAlert } from 'lucide-react';
 
 export default function Methodology() {
-  const { data, lang } = usePageData();
+  const { data, lang, sensData } = usePageData();
   const tt = useI18n(lang);
 
   const assumptionRows: { label: string; value?: string | number }[] = [
@@ -60,6 +61,8 @@ export default function Methodology() {
           </table>
         </div>
       </section>
+
+      <DefaultChoicesNote sensData={sensData} lang={lang} />
 
       {/* Data sources */}
       {data.sources && data.sources.length > 0 && (

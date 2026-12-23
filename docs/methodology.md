@@ -152,6 +152,33 @@ Given the uncertainty in hardware deployment, sensitivity analysis is required:
 - **PUE (Power Usage Effectiveness)**: A best-in-class data center (e.g., Google) may operate at PUE ~1.1, while older or less optimized facilities run closer to 1.5. This creates a ~36% variance in total CO₂ estimation.
 - **Utilization/Load**: Servers running at high utilization are more energy-efficient per token. Our base ranges incorporate variations from 50% to 100% load.
 
+### Defaults that carry the headline
+
+Two methodology defaults carry a large share of the location-based operational
+CO₂ mid. `sensitivity.json` (`default_choices`) reports, for each, how many
+models use it, what fraction of the headline CO₂ mid they carry, and the
+headline mid if ONLY that default were swapped for an alternative:
+
+- **`energy_band_gap` (`E-CLASS-GAP`)** — 15–30B active-parameter fallback band,
+  default 0.00245 Wh/output token. On 2026-12-21, 5 models, 57.98 % of the
+  headline mid. Swapping only these rows to `E-CLASS-SMALL` (0.0012) gives
+  19,292,489 kg (−29.6 %); to `E-CLASS-LARGE` (0.005) gives 43,932,525 kg
+  (+60.4 %).
+- **`unmapped_grid` (`C-GRID-UNMAPPED-ANNUAL`)** — annual grid factor for
+  slugs absent from the crosswalk, default 400 gCO₂/kWh. On 2026-12-21, 23
+  models, 20.13 % of the headline mid. Swapping only these rows to the lowest
+  region (227) gives 25,012,044 kg (−8.7 %); to the highest region (678) gives
+  31,231,464 kg (+14.0 %).
+
+Before 0.9.0/0.10.0 the behaviour differed: 15–30B gap models fell into
+`E-CLASS-LARGE` instead of the bracketed `E-CLASS-GAP` band, and unmapped
+slugs borrowed the US-East live grid factor instead of the annual unmapped
+range. Methodology inputs now fail closed: an unreadable or malformed list
+(crosswalk, closed models, vendor claims), a missing, unreadable, malformed,
+empty, or non-dict-item annual grid factor table, a region missing from that
+table with no default row, or a missing methodology factor stops the run instead
+of silently falling back to empty/default values.
+
 ## 7. EU Context & ESG Reporting Relevance (CSRD / EU Taxonomy)
 
 This project aligns with emerging European sustainability frameworks:

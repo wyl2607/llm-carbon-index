@@ -392,6 +392,19 @@ export const translations = {
     methAttribTitle: 'Attribution',
     methAttribEm: 'Grid carbon intensity uses Electricity Maps where live data is available, falling back to annual average grid factors otherwise; the source used is recorded per row.',
     methFullDoc: 'Full methodology doc',
+
+    // Default choices behind the headline
+    defaultChoicesTitle: 'Defaults behind the headline',
+    defaultChoicesBaseline: (co2: string) => `Changes are relative to the baseline headline (location-based operational mid, ${co2}), not to a what-if scenario or the market-based view.`,
+    defaultChoicesModels: (n: number) => `${n} models`,
+    defaultChoicesShare: (pct: string) => `${pct}% of headline CO₂`,
+    defaultChoicesSwing: (pct: string) => `headline ${pct}`,
+    defaultChoicesEnergyBand: 'Models with 15–30B active parameters have no direct energy measurement; we use a geometric midpoint between the small-model and large-model classes.',
+    defaultChoicesEnergySmall: 'if estimated as small models',
+    defaultChoicesEnergyLarge: 'if estimated as large models',
+    defaultChoicesUnmappedGrid: 'Models we have not mapped have no known serving region; we use an annual composite grid factor. They are also counted as closed models.',
+    defaultChoicesGridLow: 'if all ran in the lowest-carbon region in our grid table',
+    defaultChoicesGridHigh: 'if all ran in the highest-carbon region in our grid table',
   },
   zh: {
     skipToContent: '跳转到主要内容',
@@ -745,6 +758,19 @@ export const translations = {
     methAttribTitle: '署名',
     methAttribEm: '电网碳强度在有实时数据时使用 Electricity Maps，否则回退到年度平均电网因子；每行记录所用来源。',
     methFullDoc: '完整方法论文档',
+
+    // 主指标背后的默认值
+    defaultChoicesTitle: '主指标背后的默认值',
+    defaultChoicesBaseline: (co2: string) => `以下变化均相对基准主指标（位置法、运营排放中值 ${co2}），不是假设情景，也不是市场法结果。`,
+    defaultChoicesModels: (n: number) => `${n} 个模型`,
+    defaultChoicesShare: (pct: string) => `占主指标 CO₂ 的 ${pct}%`,
+    defaultChoicesSwing: (pct: string) => `主指标 ${pct}`,
+    defaultChoicesEnergyBand: '激活参数在 15–30B 的模型没有直接能耗测量；我们取小型模型与大型模型类别之间的几何中点。',
+    defaultChoicesEnergySmall: '若按小型模型估算',
+    defaultChoicesEnergyLarge: '若按大型模型估算',
+    defaultChoicesUnmappedGrid: '我们尚未映射的模型没有已知的服务地区；我们使用年度综合电网因子。它们同时被计为闭源模型。',
+    defaultChoicesGridLow: '若全部运行在电网表中碳强度最低的地区',
+    defaultChoicesGridHigh: '若全部运行在电网表中碳强度最高的地区',
   },
   de: {
     skipToContent: 'Zum Inhalt springen',
@@ -1090,6 +1116,19 @@ export const translations = {
     methAttribTitle: 'Quellenangabe',
     methAttribEm: 'Die Netz-CO₂-Intensität nutzt Electricity Maps, wo Live-Daten verfügbar sind, andernfalls jährliche Durchschnitts-Netzfaktoren; die verwendete Quelle wird pro Zeile vermerkt.',
     methFullDoc: 'Vollständiges Methodik-Dokument',
+
+    // Standardannahmen hinter der Hauptkennzahl
+    defaultChoicesTitle: 'Standardannahmen hinter der Hauptkennzahl',
+    defaultChoicesBaseline: (co2: string) => `Diese Änderungen beziehen sich auf die Basis-Hauptkennzahl (standortbasierter operativer Mittelwert, ${co2}), nicht auf ein Was-wäre-wenn-Szenario oder eine marktbasierte Sicht.`,
+    defaultChoicesModels: (n: number) => `${n} Modelle`,
+    defaultChoicesShare: (pct: string) => `${pct}% der CO₂-Hauptkennzahl`,
+    defaultChoicesSwing: (pct: string) => `Hauptkennzahl ${pct}`,
+    defaultChoicesEnergyBand: 'Modelle mit 15–30B aktiven Parametern haben keine direkte Energiemessung; wir nutzen ein geometrisches Mittel zwischen der Kleinmodell- und der Großmodellklasse.',
+    defaultChoicesEnergySmall: 'bei Schätzung als kleine Modelle',
+    defaultChoicesEnergyLarge: 'bei Schätzung als große Modelle',
+    defaultChoicesUnmappedGrid: 'Nicht zugeordnete Modelle haben keinen bekannten Serverstandort; wir nutzen einen jährlichen zusammengesetzten Netzfaktor. Sie werden zudem als geschlossene Modelle gezählt.',
+    defaultChoicesGridLow: 'wenn alle in der Region mit der niedrigsten Kohlenstoffintensität in unserer Netztabelle liefen',
+    defaultChoicesGridHigh: 'wenn alle in der Region mit der höchsten Kohlenstoffintensität in unserer Netztabelle liefen',
   }
 } as const;
 
