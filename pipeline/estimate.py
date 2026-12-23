@@ -37,14 +37,19 @@ def _load_yaml_list(path: Path) -> list[dict]:
 
     Fails the run instead of returning []: an unreadable input list must not
     silently publish numbers computed as if there were no crosswalk, closed
-    models, or vendor claims. Open/parse errors propagate; a non-list top level
-    raises ValueError. Keeps only dict items.
+    models, or vendor claims. Open/parse errors propagate; a non-list top level,
+    an empty list, or any non-dict item raises ValueError.
     """
     with open(path, encoding="utf-8") as f:
         loaded = yaml.safe_load(f)
     if not isinstance(loaded, list):
         raise ValueError(f"{path} must be a YAML list, got {type(loaded).__name__}")
-    return [e for e in loaded if isinstance(e, dict)]
+    if not loaded:
+        raise ValueError(f"{path} must not be empty")
+    for item in loaded:
+        if not isinstance(item, dict):
+            raise ValueError(f"{path} items must be mappings, got {type(item).__name__}")
+    return loaded
 
 
 def _load_yaml_dict(path: Path) -> dict:

@@ -11,9 +11,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pipeline.grid import carbon_intensity, em_zone_for_region
+from pipeline.grid import _load_annual, carbon_intensity, em_zone_for_region
 
 ANNUAL = [
     {"region": "us-east", "gco2_per_kwh": 380, "electricitymaps_zone": "US-MIDA-PJM"},
@@ -165,3 +167,36 @@ def test_non_us_east_ignores_eia_key(monkeypatch):
     gco2, src, sid = carbon_intensity("cn-north")
     assert src == "annual_factor"
     assert len(calls) == 0  # EIA never called for non us-east
+
+
+def test_missing_annual_file_raises(monkeypatch, tmp_path):
+    import pipeline.grid as gmod
+
+    monkeypatch.setattr(gmod, "ANNUAL_FACTORS_PATH", tmp_path / "missing.yaml")
+    with pytest.raises(FileNotFoundError):
+        _load_annual()
+
+
+def test_annual_scalar_item_raises(monkeypatch, tmp_path):
+    import pipeline.grid as gmod
+
+    p = tmp_path / "annual.yaml"
+    p.write_text("- region: us-east\n  gco2_per_kwh: 380\n- not_a_dict\n", encoding="utf-8")
+    monkeypatch.setattr(gmod, "ANNUAL_FACTORS_PATH", p)
+    with pytest.raises(ValueError):
+        _load_annual()
+
+
+def test_missing_region_without_default_row_raises(monkeypatch):
+    import pipeline.grid as gmod
+    from pipeline.grid import carbon_intensity
+
+    monkeypatch.setattr(gmod, "eia_api_key", lambda: None)
+    monkeypatch.setattr(gmod, "electricitymaps_api_key", lambda: None)
+    monkeypatch.setattr(
+        gmod,
+        "_load_annual",
+        lambda: [{"region": "us-east", "gco2_per_kwh": 380, "source_id": "C-GRID-EGRID"}],
+    )
+    with pytest.raises(ValueError, match="mars-1"):
+        carbon_intensity("mars-1")

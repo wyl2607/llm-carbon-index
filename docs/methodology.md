@@ -174,8 +174,10 @@ Before 0.9.0/0.10.0 the behaviour differed: 15–30B gap models fell into
 `E-CLASS-LARGE` instead of the bracketed `E-CLASS-GAP` band, and unmapped
 slugs borrowed the US-East live grid factor instead of the annual unmapped
 range. Methodology inputs now fail closed: an unreadable or malformed list
-(crosswalk, closed models, vendor claims) or missing methodology factor stops
-the run instead of silently falling back to empty/default values.
+(crosswalk, closed models, vendor claims), a missing, unreadable, malformed,
+empty, or non-dict-item annual grid factor table, a region missing from that
+table with no default row, or a missing methodology factor stops the run instead
+of silently falling back to empty/default values.
 
 ## 7. EU Context & ESG Reporting Relevance (CSRD / EU Taxonomy)
 

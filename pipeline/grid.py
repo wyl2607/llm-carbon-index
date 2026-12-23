@@ -5,7 +5,9 @@ I/O module per ENGINEERING_STANDARDS §1: live Electricity Maps query
 file fallback load of annual_factors.
 
 Public surface: carbon_intensity(region) -> (gco2_per_kwh, grid_source, source_id)
-Never raises to caller on failure/unknown; always falls back and labels source.
+Live failures fall back to annual_factors and label the source. A missing or
+malformed annual_factors.yaml, or a region absent from the table without a
+default row, raises ValueError instead of inventing a number.
 The source_id (Phase 6G) is the provenance key of the figure actually used:
 "GRID-EM-LIVE" or "GRID-EIA-PJM-HOURLY" for live, else the annual_factors row's source_id.
 
@@ -58,15 +60,25 @@ def _first_present(payload: dict, *keys: str):
 
 
 def _load_annual() -> list[dict]:
-    """Load the annual_factors table (list of region dicts). [] on any failure."""
-    try:
-        with open(ANNUAL_FACTORS_PATH, encoding="utf-8") as f:
-            loaded = yaml.safe_load(f)
-            if isinstance(loaded, list):
-                return [e for e in loaded if isinstance(e, dict)]
-    except Exception:  # noqa: S110 - missing/unreadable table -> empty (caller falls back)
-        pass
-    return []
+    """Load the annual_factors table (non-empty list of region dicts).
+
+    Open/parse errors propagate; a non-list top level, any non-dict item, or an
+    empty list raises ValueError. Fails closed instead of silently returning [].
+    """
+    with open(ANNUAL_FACTORS_PATH, encoding="utf-8") as f:
+        loaded = yaml.safe_load(f)
+    if not isinstance(loaded, list):
+        raise ValueError(
+            f"{ANNUAL_FACTORS_PATH} must be a YAML list, got {type(loaded).__name__}"
+        )
+    if not loaded:
+        raise ValueError(f"{ANNUAL_FACTORS_PATH} must not be empty")
+    for item in loaded:
+        if not isinstance(item, dict):
+            raise ValueError(
+                f"{ANNUAL_FACTORS_PATH} items must be mappings, got {type(item).__name__}"
+            )
+    return loaded
 
 
 def em_zone_for_region(region: str, annual: list[dict]) -> str | None:
@@ -180,10 +192,11 @@ def carbon_intensity(region: str) -> tuple[float, str, str]:
       for PJM (hourly, latest period), weight by fuel gen using factors in
       fuel_emission_factors.yaml. Returns "eia_live", "GRID-EIA-PJM-HOURLY".
     - Else if ELECTRICITYMAPS_API_KEY present AND zone mapped: EM /v4/... live.
-    - Fallback: annual_factors exact match (labelled "annual_factor").
+    - Fallback: annual_factors exact match, then the "default" row (labelled
+      "annual_factor"). Raises ValueError naming the region if neither exists.
 
-    Any error (missing key, network, parse, bad data) falls through silently
-    to annual. Never silent 0. Snapshot/replay records the value+label used.
+    Any live error (missing key, network, parse, bad data) falls through to
+    annual. Never silent 0. Snapshot/replay records the value+label used.
     """
     annual = _load_annual()
 
@@ -221,7 +234,7 @@ def carbon_intensity(region: str) -> tuple[float, str, str]:
         except Exception:  # noqa: S110
             pass
 
-    # --- annual factor fallback (never raises) ---
+    # --- annual factor fallback (exact match, then default) ---
     # exact match first
     for entry in annual:
         if entry.get("region") == region:
@@ -236,14 +249,4 @@ def carbon_intensity(region: str) -> tuple[float, str, str]:
             if val is not None:
                 return float(val), "annual_factor", entry.get("source_id", "C-GRID-DEFAULT-400")
 
-    # last-resort: first entry if table present (all used regions are seeded;
-    # this path exists only for data corruption safety)
-    for entry in annual:
-        val = entry.get("gco2_per_kwh")
-        if val is not None:
-            return float(val), "annual_factor", entry.get("source_id", "C-GRID-DEFAULT-400")
-
-    # absolute last resort (data file missing entirely) — still labelled, non-zero
-    # value chosen to match order of magnitude of seeded US factor (EPA eGRID cited)
-    # comment required because this is a constant path
-    return 380.0, "annual_factor", "C-GRID-EGRID"
+    raise ValueError(f"no annual grid factor for region {region!r} and no default row")

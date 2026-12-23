@@ -579,18 +579,32 @@ def test_crosswalk_entry_only_applies_from_valid_date(monkeypatch, tmp_path):
 # =============================================================================
 
 def test_load_yaml_list_success(tmp_path):
-    """Normal load: list of mixed items; only dicts kept (exact original filter logic)."""
+    """Normal load: a list of dicts."""
     p = tmp_path / "good_list.yaml"
     content = """
 - a: 1
 - b: 2
-- not_a_dict
-- 123
 - c: 3
 """
     p.write_text(content, encoding="utf-8")
     result = _load_yaml_list(p)
     assert result == [{"a": 1}, {"b": 2}, {"c": 3}]
+
+
+def test_load_yaml_list_scalar_item_fails_the_run(tmp_path):
+    """Any non-dict item fails the run instead of being silently filtered."""
+    p = tmp_path / "scalar_item.yaml"
+    p.write_text("- a: 1\n- not_a_dict\n- b: 2\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        _load_yaml_list(p)
+
+
+def test_load_yaml_list_empty_fails_the_run(tmp_path):
+    """An empty input list fails the run instead of silently returning []."""
+    p = tmp_path / "empty_list.yaml"
+    p.write_text("[]\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        _load_yaml_list(p)
 
 
 def test_load_yaml_dict_success(tmp_path):

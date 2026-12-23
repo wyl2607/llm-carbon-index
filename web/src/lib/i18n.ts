@@ -1126,7 +1126,7 @@ export const translations = {
     defaultChoicesEnergyBand: 'Modelle mit 15–30B aktiven Parametern haben keine direkte Energiemessung; wir nutzen ein geometrisches Mittel zwischen der Kleinmodell- und der Großmodellklasse.',
     defaultChoicesEnergySmall: 'bei Schätzung als kleine Modelle',
     defaultChoicesEnergyLarge: 'bei Schätzung als große Modelle',
-    defaultChoicesUnmappedGrid: 'Nicht zugeordnete Modelle haben keine bekannte Bedienregion; wir nutzen einen jährlichen zusammengesetzten Netzfaktor. Sie werden zudem als geschlossene Modelle gezählt.',
+    defaultChoicesUnmappedGrid: 'Nicht zugeordnete Modelle haben keinen bekannten Serverstandort; wir nutzen einen jährlichen zusammengesetzten Netzfaktor. Sie werden zudem als geschlossene Modelle gezählt.',
     defaultChoicesGridLow: 'wenn alle in der Region mit der niedrigsten Kohlenstoffintensität in unserer Netztabelle liefen',
     defaultChoicesGridHigh: 'wenn alle in der Region mit der höchsten Kohlenstoffintensität in unserer Netztabelle liefen',
   }
