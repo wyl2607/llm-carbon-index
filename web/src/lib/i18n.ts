@@ -1055,7 +1055,7 @@ export const translations = {
     frUnavailable: 'Frontier-Daten sind in diesem Datensatz noch nicht enthalten. Pipeline mit eingespielten Fähigkeitsdaten erneut ausführen.',
     frSnapshotLine: (ver: string, date: string) => `${ver} · Snapshot Stand ${date}.`,
     frozenSnapshotNote: (ver: string, date: string) =>
-      `Die Fähigkeitswerte stammen aus ${ver} (Stand ${date}) und sind eingefroren, weil die Quelle auf v5.1 umgestiegen ist und für diese Modelle keine Werte mehr veröffentlicht. Diese Werte nicht mit v5.1-Werten vergleichen; die CO₂-Hauptkennzahl verwendet sie nicht (sie fließen nur in die Effizienz-Frontier ein).`,
+      `Die Fähigkeitswerte stammen aus dem ${ver} (Stand ${date}) und sind eingefroren, weil die Quelle auf v5.1 umgestiegen ist und für diese Modelle keine Werte mehr veröffentlicht. Diese Werte nicht mit v5.1-Werten vergleichen; die CO₂-Hauptkennzahl verwendet sie nicht (sie fließen nur in die Effizienz-Frontier ein).`,
 
     // Rangliste-Seite
     rankTitle: 'Umweltfreundlichste Modelle',
