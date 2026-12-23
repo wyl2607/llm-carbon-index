@@ -63,7 +63,7 @@ Die einzig wahre Quelle für jede Artefaktform. Wenn eine Phase eine Form änder
     "uncovered_tokens": 0,                       // OpenRouter "other"-Aggregat, nicht individuell modelliert
     "modeled_traffic_fraction": 0.0,             // (total_tokens - uncovered) / total_tokens; quantifiziert Scope-Redlichkeit
     "precision": {                               // Phase 6F: Schätz-Tier-Redlichkeit (berichtet bestehende energy_source/grid_source-Flags; keine neuen gesourcten Zahlen)
-      "energy_measured_fraction": 0.0,           // token-gewichtet; gemessene (ai_energy_score/ecologits) ÷ modellierte Tokens
+      "energy_measured_fraction": 0.0,           // historischer Feldname; modellspezifische Projektschätzung ÷ modellierte Tokens
       "energy_class_fallback_fraction": 1.0,     // summiert mit energy_measured_fraction zu 1.0
       "grid_live_fraction": 0.0,                 // token-gewichtet; electricity_maps_live ÷ modellierte Tokens
       "grid_annual_fallback_fraction": 1.0,      // summiert mit grid_live_fraction zu 1.0
@@ -117,7 +117,7 @@ Regel: Nur Identität + Zuordnung. **Keine Energiezahlen hier** — diese leben 
 models:
   - openrouter_slug: "minimax/minimax-m2.5"
     wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "AI Energy Score v2 (HF); see ASSUMPTIONS.md#E-MINIMAX"
+    source: "Projektschätzung, keine Benchmark-Messung; siehe ASSUMPTIONS.md#E-MINIMAX-M2.5"
 
 parameter_class_fallback:            # verwendet, wenn ein Modell energy_source: parameter_class_fallback hat oder UNKNOWN ist
   - max_active_params_b: 15

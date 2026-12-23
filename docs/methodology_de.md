@@ -15,7 +15,7 @@ Die genaue **Systemgrenze** — was einbezogen wird, was ausgeschlossen ist und 
 ```
 total_tokens (OpenRouter rankings-daily)
    └─ × 0.20  ──────────────▶ est_output_tokens          [A2, 80:20 input:output]
-        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; AI Energy Score / EcoLogits]
+        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; Projektschätzungen]
              └─ / 1000 ─────────────────▶ energy_kWh      [Wh→kWh guard]
                   └─ × PUE ──────────────▶ facility_kWh   [A4, default 1.2]
                        └─ × grid_gCO2/kWh ▶ gCO2           [C-GRID-* / Electricity Maps live]
@@ -41,14 +41,14 @@ Output- (Decode-) Tokens dominieren den Energieverbrauch pro Token, aber v0.2 be
 
 | ID | What | Value | Source |
 |---|---|---|---|
-| A1 | Model subset (MVP) | OpenRouter top open models w/ AI Energy Score data + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
+| A1 | Model subset (MVP) | OpenRouter top open models with project energy estimates + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
 | A2 | Input:output token ratio | 80:20 → `est_output_tokens = total × 0.20`; input = total − output | OpenRouter usage study (refine) |
 | A3 | DC region per model | one assumed region/provider; closed = `CLOSED_MODEL_ASSUMED` | DC-series |
 | A4 | PUE | **band 1.1 / 1.25 / 1.56** (was flat 1.2) | Uptime Institute 2024 / Google |
 | E-PREFILL | Input-token energy | `α·wh_out`, α = 0.1 / 0.2 / 0.3 | arXiv:2507.11417, 2512.03024 |
 | C-EMBODIED | Embodied carbon | `op × {0.28,0.39,0.54}` (≈22–35 % of total) | BLOOM LCA; arXiv:2508.06524, 2501.15829 |
 | W-WATER | Water (L/kWh) | on-site 0.3/0.9/1.8 + off-site EWIF 2.0/3.14/4.35 | Li et al. arXiv:2304.03271 |
-| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | AI Energy Score v2 + EcoLogits |
+| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | Project bands informed by AI Energy Score + EcoLogits |
 | E-{model} | Per-model Wh/token | e.g. closed Claude-class 0.0025–0.006–0.015 (widest) | per-model entries |
 | C-GRID-* | Annual grid factors (gCO₂/kWh) | us-east 380 (EPA eGRID2022), europe-west 230 (Ember 2024), cn-north 537 (Ember 2023), eu-27 242, default 400 | EPA / Ember |
 
@@ -62,12 +62,14 @@ Jede Energie-/CO₂-Größe ist ein **Range** `{low, mid, high}` mit `low ≤ mi
 
 ### 4a. Schätzpräzision nach Tier (`totals.precision`, methodology v0.3.0)
 
-Über das Unsicherheits*band* hinaus veröffentlichen wir auch, auf welcher **Eingabe-Tier** jede Zahl beruht. Jede Zeile trägt bereits eine `energy_source` (`ai_energy_score` / `ecologits` → eine echte Messung; `parameter_class_fallback` → eine Parameterklassen-Schätzung) und eine `grid_source` (`electricity_maps_live` → Live-Netzintensität; `annual_factor` → ein Jahresdurchschnitt). `totals.precision` aggregiert diese Flags zu vier Anteilen:
+Die Hauptkennzahl beruht auf diesen Projekt-Energieschätzungen; die historischen Feldnamen unten bedeuten nicht, dass die Energie direkt gemessen wurde.
 
-- **`energy_measured_fraction`** — Anteil des modellierten Verkehrs, dessen Energie auf einer Messung (AI Energy Score oder EcoLogits) beruht, und sein Komplement **`energy_class_fallback_fraction`** (Parameterklassen-Fallback). Die beiden summieren sich zu 1.0.
+Über das Unsicherheits*band* hinaus veröffentlichen wir auch, auf welcher **Eingabe-Tier** jede Zahl beruht. Jede Zeile trägt bereits eine `energy_source` (`ai_energy_score` / `ecologits` → eine modellspezifische Projektschätzung; `parameter_class_fallback` → eine Parameterklassen-Schätzung) und eine `grid_source` (`electricity_maps_live` → Live-Netzintensität; `annual_factor` → ein Jahresdurchschnitt). `totals.precision` aggregiert diese Flags zu vier Anteilen:
+
+- **`energy_measured_fraction`** — historischer Feldname für den Anteil des modellierten Verkehrs mit modellspezifischer Projektschätzung (orientiert an AI Energy Score oder EcoLogits), und sein Komplement **`energy_class_fallback_fraction`** (Parameterklassen-Fallback). Die beiden summieren sich zu 1.0.
 - **`grid_live_fraction`** — Anteil, dessen Netzintensität von Live Electricity Maps stammt, und sein Komplement **`grid_annual_fallback_fraction`** (Jahrestabelle). Die beiden summieren sich zu 1.0.
 
-Diese Anteile sind **token-gewichtet nach `total_tokens`**, nicht nach Anzahl gewichtet, und werden nur über die modellierten Zeilen berechnet (die `other`/nicht abgedeckte Aggregation ist ausgeschlossen). Die Token-Gewichtung ist bewusst: Sie beantwortet die Frage, „wie viel des veröffentlichten Fußabdrucks beruht auf gemessenen Eingaben?“, was ein Leser vertrauen sollte — ein einzelnes hochfrequentes Fallback-Modell zählt weit mehr als mehrere winzige gemessene Modelle. Ein Zähl-Begleiter (`models_measured` / `models_total`, `grid_live_models`) wird ebenfalls für lesbare UI-Texte veröffentlicht. Dieser Block führt **keine neuen Quellen-Zahlen** ein; er berichtet nur, was die pro-Zeile-Flags bereits implizieren.
+Diese Anteile sind **token-gewichtet nach `total_tokens`**, nicht nach Anzahl gewichtet, und werden nur über die modellierten Zeilen berechnet (die `other`/nicht abgedeckte Aggregation ist ausgeschlossen). Die Token-Gewichtung ist bewusst: Sie zeigt, wie viel des veröffentlichten Fußabdrucks auf modellspezifischen Schätzungen gegenüber Parameterklassenbändern beruht, und keines von beiden ist eine Messung — ein einzelnes hochfrequentes Fallback-Modell zählt weit mehr als mehrere winzige modellspezifische Modelle. Ein Zähl-Begleiter (`models_measured` / `models_total`, `grid_live_models`) wird ebenfalls für lesbare UI-Texte veröffentlicht. Dieser Block führt **keine neuen Quellen-Zahlen** ein; er berichtet nur, was die pro-Zeile-Flags bereits implizieren.
 
 ### 4b. Provenienz & Verifizierbarkeit (`sources.yaml` + gate, methodology v0.4.0)
 
@@ -110,7 +112,7 @@ Das Electricity Maps Free-Tier ist **nicht-kommerziell**. Entscheidung für dies
 
 - `Source: OpenRouter (openrouter.ai/rankings), as of {data_date}` — gespeichert in `source_citation` und in der UI angezeigt (L-OR-CITATION).
 - Netzintensität: Electricity Maps (live) + Ember / EPA eGRID (jährlicher Fallback), pro Zeile via `grid_source` aufgezeichnet.
-- Energie: Hugging Face **AI Energy Score** + **EcoLogits** (E-METHOD).
+- Energie: Projektschätzungen, orientiert an Hugging Face **AI Energy Score** + **EcoLogits** (E-METHOD).
 
 ## 11. Reproduktion & Verifizierung
 
@@ -131,7 +133,7 @@ Luccioni et al. (2023) erbrachten in der BLOOM-Volllaufzeitbewertung die erste d
 
 Faiz et al. (2023) stellten LLMCarbon vor, ein end-to-end operational-plus-embodied Projektionsmodell für Dense- und MoE-Architekturen, das eine Validierungsabweichung von ~8 % gegenüber gemessenen Workloads erreichte; embodied-Anteile lagen bei 24–35 % [3]. Die vorliegende Arbeit ist enger gefasst — auf Inferenzfluss und Echtzeit-Public-Rankings fokussiert — und daher komplementär; eine hybride Kreuzvalidierung zwischen den beiden Frameworks wird als künftige Möglichkeit identifiziert.
 
-Hugging Faces AI Energy Score bietet einen standardisierten, CodeCarbon-gestützten Inferenz-Energie-Benchmark [4]; das Projekt konsumiert diese Zahlen direkt als primären gemessenen Anker für seine E-Series-Annahmen. EcoLogits liefert einen unabhängigen GenAI-API-Inferenz-Schätzer, der als E-METHOD-Baseline und für Closed-Model-Coverage verwendet wird [5]. CodeCarbon ist das gemeinsame lokale Mess-Substrat, das mehreren der zitierten Benchmarks zugrunde liegt [6].
+Hugging Faces AI Energy Score bietet einen standardisierten, CodeCarbon-gestützten Inferenz-Energie-Benchmark [4]; die E-Series-Werte dieses Projekts sind Schätzungen und lassen sich aus den veröffentlichten Daten nicht reproduzieren. EcoLogits liefert einen unabhängigen GenAI-API-Inferenz-Schätzer, der als E-METHOD-Baseline und für Closed-Model-Coverage verwendet wird [5]. CodeCarbon ist das gemeinsame lokale Mess-Substrat, das mehreren der zitierten Benchmarks zugrunde liegt [6].
 
 Jegham et al. (2025) benchmarkten Energie, Wasser und Kohlenstoff über mehr als dreißig Modelle unter realistischen Infrastrukturbedingungen und dokumentierten, dass Workloads mit langen Prompts 30+ Wh pro Query überschreiten können [7]. Ihre Ergebnisse motivieren direkt die bewusst weiten Unsicherheitsbereiche, die in dieser Schätzpipeline durchgängig angewendet werden.
 

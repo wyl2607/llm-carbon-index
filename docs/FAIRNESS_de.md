@@ -8,7 +8,7 @@ Dieses Dokument skizziert die Prinzipien, die verwendet werden, um sicherzustell
 
 Es gibt eine fundamentale Informationslücke zwischen Open-Weights-Modellen und proprietären „Closed“-Modellen.
 
-- **Open Models**: Energieintensität wird aus direkten Messungen (z. B. AI Energy Score [E-METHOD]) oder bekannten Parameterzahlen und Architekturen abgeleitet.
+- **Open Models**: Die Energieintensität beruht auf modellspezifischen Projektschätzungen (orientiert an AI Energy Score [E-METHOD], keine direkten Messungen) oder bekannten Parameterzahlen und Architekturen.
 - **Closed Models**: Energieintensität wird mit EcoLogits-Klassen-Annahmen modelliert [E-METHOD, A3], die breitere Unsicherheitsbänder einbeziehen, um nicht offengelegte Parameterzahlen, Hardware und Anlageneffizienz zu berücksichtigen.
 
 **Fairness-Regeln:**

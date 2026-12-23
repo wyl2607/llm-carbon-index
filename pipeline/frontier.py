@@ -34,7 +34,8 @@ def _intensity_mid(model: dict) -> float:
 
 
 def _is_eligible(model: dict) -> bool:
-    """Eligible to DEFINE the frontier: measured energy AND a published capability score.
+    """Eligible to DEFINE the frontier: model-specific project energy estimate AND a
+    published capability score.
 
     Fallback-energy and no-capability models are still plotted + gap-computed
     elsewhere, but the frontier is only as trustworthy as its inputs.

@@ -19,11 +19,11 @@ def wh_per_output_token(
     """Return (wh_per_output_token Range, energy_source, flags, source_id).
 
     Lookup order (Phase 6j update):
-    - First: exact normalized match in intensity "models" (measured
-      ai_energy_score/ecologits entries)
-      take priority over cw "parameter_class_fallback" declaration. This wires sourced
-      measured values so energy_measured_fraction climbs for top-traffic models that
-      have defensible data.
+    - First: exact normalized match in intensity "models" (model-specific project
+      estimate rows informed by ai_energy_score/ecologits)
+      take priority over cw "parameter_class_fallback" declaration. This wires model-specific
+      project estimates so energy_measured_fraction (historical name) climbs for top-traffic
+      models that have defensible data.
     - If no intensity model row: fall back to original cw declared_source logic
       (parameter_class_fallback or declared-but-missing-row -> FALLBACK + class band).
     - absent slug -> UNKNOWN_MODEL + parameter_class_fallback band
@@ -32,11 +32,11 @@ def wh_per_output_token(
     (fall back only to params_b if active absent). This implements LLMCarbon insight that
     inference energy scales with *active* params for MoE models (e.g. 230B total / 10B active
     must land in small class). Unknowns / no-size still conservatively pick largest band.
-    Measured rows always priority (Wave 1).
+    Model-specific rows (project estimates) always priority (Wave 1).
 
     Returned energy_source is always a valid EnergySource literal. source_id is the
     provenance key (Phase 6G). Fallback flags include FALLBACK_ENERGY_BAND_GAP when
-    neighbouring sourced classes bracket an unmeasured size. Model-specific numbers
+    neighbouring sourced classes bracket a size without a model-specific row. Model-specific numbers
     live only in intensity.yaml.
     """
     flags: list[str] = []
@@ -54,7 +54,8 @@ def wh_per_output_token(
 
     declared_source = (cw_entry or {}).get("energy_source", "parameter_class_fallback")
 
-    # Phase 6j: intensity measured rows have PRIORITY (even if cw still declares fallback).
+    # Phase 6j: intensity model-specific rows (project estimates) have PRIORITY
+    # (even if cw still declares fallback).
     # This allows top-traffic models to flip to ai_energy_score/ecologits by adding rows
     # here without editing crosswalk (other lanes).
     models = (intensity_table or {}).get("models", [])
@@ -63,7 +64,7 @@ def wh_per_output_token(
             whd = m["wh_per_output_token"]
             src = m.get("energy_source") or declared_source
             if src == "parameter_class_fallback" or not src:
-                # explicit measured row in intensity -> treat as sourced
+                # explicit model-specific row (project estimate) in intensity -> treat as estimated
                 # (prefer ai for open; ecologits only for known closed)
                 src = "ecologits" if "claude" in norm else "ai_energy_score"
             sid = m.get("source_id", "E-CLASS-LARGE")
@@ -74,7 +75,8 @@ def wh_per_output_token(
                 sid,
             )
 
-    # no intensity measured row for slug -> original declared / fallback logic
+    # no intensity model-specific row (project estimate) for slug ->
+    # original declared / fallback logic
     use_fallback = (declared_source == "parameter_class_fallback") or (cw_entry is None)
 
     if use_fallback:
@@ -97,7 +99,7 @@ def wh_per_output_token(
             band.get("source_id", "E-CLASS-LARGE"),
         )
 
-    # cw declared measured source but intensity has no row -> graceful class
+    # cw declared model-specific source but intensity has no project-estimate row -> graceful class
     # fallback (existing behavior)
     flags.append("FALLBACK_ENERGY_CLASS")
     bands = (intensity_table or {}).get("parameter_class_fallback", [])
@@ -123,7 +125,7 @@ def idle_for_slug(
 ) -> tuple[Range | None, float, str | None]:
     """Return (idle_kwh_per_day Range | None, idle_share_of_day, idle_source_id).
 
-    Looks up the slug's measured intensity row (same normalized match as
+    Looks up the slug's model-specific intensity row (project estimate; same normalized match as
     wh_per_output_token). A row carries the optional always-on/idle term only
     when a defensible per-model figure exists (ASSUMPTIONS.md#E-IDLE), e.g.::
 

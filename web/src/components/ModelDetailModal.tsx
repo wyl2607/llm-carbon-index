@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import type { Model } from '../types';
 import { useI18n, type Lang } from '../lib/i18n';
+import { energySourceLabel } from '../lib/energySource';
 import { formatCO2Range, formatWaterRange, co2Per1kOutputTokens, formatCO2Per1kG } from '../lib/format';
 import { X } from 'lucide-react';
 
@@ -76,7 +77,7 @@ export const ModelDetailModal: React.FC<Props & {lang?: Lang}> = ({ model, onClo
         </div>
 
         <div className="mt-5 pt-4 border-t border-[var(--border)] text-xs text-[var(--text-secondary)]">
-          <div className="font-semibold text-[var(--text)] mb-1">{tt.modalEnergySrc}</div> {model.energy_source}<br/>
+          <div className="font-semibold text-[var(--text)] mb-1">{tt.modalEnergySrc}</div> {energySourceLabel(model.energy_source, tt)}<br/>
           <div className="font-semibold text-[var(--text)] mt-2 mb-1">{tt.modalGridSrc}</div> {model.grid_source} ({model.region})<br/>
           {model.renewable_match_pct != null && <div className="mt-1">{tt.modalRenewable} {model.renewable_match_pct}%</div>}
         </div>

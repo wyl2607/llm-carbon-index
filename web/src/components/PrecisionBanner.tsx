@@ -11,7 +11,7 @@ interface Props {
 /**
  * PrecisionBanner — Phase 6F estimation-tier honesty.
  * Always visible, non-dismissable, surfaced next to the scope banner (never buried
- * on the methodology page). Reports the token-weighted measured-vs-fallback fractions
+ * on the methodology page). Reports the token-weighted model-specific-estimate-vs-band fractions
  * already implied by per-row energy_source / grid_source flags — no new sourced numbers.
  */
 export const PrecisionBanner: React.FC<Props> = ({ precision, lang = 'en' }) => {
@@ -26,7 +26,7 @@ export const PrecisionBanner: React.FC<Props> = ({ precision, lang = 'en' }) => 
   return (
     <div
       role="note"
-      aria-label="Estimation precision note"
+      aria-label={tt.precisionTitle}
       className="card p-4 text-sm border-[var(--border)] bg-[var(--bg-elev)]"
     >
       <div className="uppercase tracking-[1px] text-[var(--text-secondary)] text-xs font-bold flex items-center gap-2 mb-1.5 label-sm">

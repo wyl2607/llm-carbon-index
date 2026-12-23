@@ -1,7 +1,7 @@
 /**
  * Phase 6F component test:
  * - PrecisionBanner renders and reflects 0%/0% from the real fixture JSON.
- * - It is always visible (role=note) and surfaces the measured/live tier copy.
+ * - It is always visible (role=note) and surfaces the estimate/live tier copy.
  *
  * Loads the schema-valid latest.json copied into public/data (offline, no network).
  */
@@ -35,7 +35,7 @@ describe('Phase 6F estimation-tier honesty (PrecisionBanner)', () => {
     expect(p.grid_live_fraction + p.grid_annual_fallback_fraction).toBeCloseTo(1.0, 6);
   });
 
-  it('renders an always-visible note reflecting the measured / live fractions from today\'s data', () => {
+  it('renders an always-visible note reflecting the estimate / live fractions from today\'s data', () => {
     render(<PrecisionBanner precision={sample.totals.precision} lang="en" />);
     const banner = screen.getByRole('note');
     // Derive the expected percentages from the fixture itself: latest.json is
@@ -43,7 +43,7 @@ describe('Phase 6F estimation-tier honesty (PrecisionBanner)', () => {
     const p = sample.totals.precision!;
     const energyPct = (p.energy_measured_fraction * 100).toFixed(0);
     const gridPct = (p.grid_live_fraction * 100).toFixed(0);
-    expect(banner.textContent).toMatch(new RegExp(`${energyPct}% measured energy`));
+    expect(banner.textContent).toMatch(new RegExp(`${energyPct}% of tokens use a model-specific energy estimate`));
     expect(banner.textContent).toMatch(new RegExp(`${gridPct}% live grid`));
   });
 
@@ -63,7 +63,7 @@ describe('Phase 6F estimation-tier honesty (PrecisionBanner)', () => {
       />,
     );
     const banner = screen.getByRole('note');
-    expect(banner.textContent).toMatch(/70% measured energy/);
+    expect(banner.textContent).toMatch(/70% of tokens use a model-specific energy estimate/);
     expect(banner.textContent).toMatch(/60% live grid/);
   });
 
