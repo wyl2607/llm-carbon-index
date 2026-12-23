@@ -10,7 +10,7 @@ Alle bemerkenswerten Änderungen an diesem Projekt werden in dieser Datei dokume
 - Die Übersichts- und Methodikseiten zeigen einen Hinweis „Standardwerte hinter dem Headline-Wert“ mit Anteil und Sensitivität beider Standardwerte (#149).
 ### Geändert
 - Eingabelisten (Crosswalk, Closed Models, Vendor Claims) und der Marktrest-Floor schlagen jetzt fehl (fail closed), statt still auf leere Listen oder Standardwerte zurückzufallen (#149).
-- Der `Q-AAII-V41`-Fähigkeits-Snapshot (Artificial Analysis Intelligence Index v4.3.2) ist in `data/provenance/sources.yaml` und `data/model_capability.yaml` seit 2026-12-23 als `frozen` markiert, weil AA auf v5.1 umgestiegen ist und für diese Modelle keine Scores mehr veröffentlicht; das Freshness-Gate schlägt weiter für alle `E-*`-Quellen an, und die Frontier-Seite zeigt einen Hinweis zum eingefrorenen Snapshot (#285). Keine veröffentlichten Zahlen ändern sich.
+- Der `Q-AAII-V41`-Fähigkeits-Snapshot (Artificial Analysis Intelligence Index v4.3.2) ist in `data/provenance/sources.yaml` und `data/model_capability.yaml` seit 2026-12-23 als `frozen` markiert, weil AA auf v5.1 umgestiegen ist und für diese Modelle keine Scores mehr veröffentlicht; das Freshness-Gate schlägt weiter für alle `E-*`-Quellen an, und die Frontier-Seite zeigt einen Hinweis zum eingefrorenen Snapshot (#285).
 - Keine veröffentlichten Zahlen ändern sich.
 
 ## [0.10.0] - 2026-09-30 (Energiebandlücke & nicht zugeordneter Netz-Fallback)

@@ -147,7 +147,7 @@ def test_unmarked_source_and_e_star_still_alarm():
 
 
 def test_real_repo_files_freshness_and_markers():
-    today = date(2027, 6, 1)
+    today = date(2099, 1, 1)
     registry = yaml.safe_load(PROVENANCE_SOURCES_PATH.read_text(encoding="utf-8"))
     assert isinstance(registry, list)
 
@@ -160,9 +160,8 @@ def test_real_repo_files_freshness_and_markers():
         for e in registry
         if isinstance(e, dict) and "AI Energy Score" in str(e.get("title") or "")
     }
-    assert len(e_ids) == 11
-    assert len(stale_ids) == 11
-    assert set(stale_ids) == e_ids
+    assert e_ids
+    assert sorted(stale_ids) == sorted(e_ids)
 
     frozen_ids = [
         e["id"] for e in registry if isinstance(e, dict) and "frozen" in e

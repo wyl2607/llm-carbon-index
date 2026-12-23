@@ -109,7 +109,7 @@ re-checked. Review condition: when a successor model in our crosswalk has both a
 published v5.1 score and a measured energy value in `data/energy/intensity.yaml`,
 re-transcribe the whole set on v5.1. The 2026 model roster
 (`claude-4.8-opus`, `gpt-5.5`, `deepseek-v4-*`, `minimax-m3`, `gemini-3.5-flash`)
-is real; AA no longer publishes v5.1 scores for it.
+is real, but AA no longer publishes scores for it.
 
 ### Agent / cheap-model + Grok review workflow (for data+UI+secret tasks)
 This project is frequently developed via the automation rig (cheap models in isolated worktrees + Grok as reviewer/integrator). Successful pattern observed on EIA + efficiency-frontier (2026-06-18/19):

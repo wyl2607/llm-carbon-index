@@ -4,6 +4,7 @@ import { FrozenSnapshotNote } from './FrozenSnapshotNote';
 
 const VERSION = 'Artificial Analysis Intelligence Index v4.3.2';
 const ACCESSED = '2026-10-24';
+const PHRASE = 'Artificial Analysis Intelligence Index';
 
 describe('FrozenSnapshotNote', () => {
   it('renders the frozen snapshot note in en', () => {
@@ -13,6 +14,7 @@ describe('FrozenSnapshotNote', () => {
     expect(text).toContain('2026-10-24');
     expect(text).toContain('v5.1');
     expect(text).toContain('headline CO₂');
+    expect(text.split(PHRASE)).toHaveLength(2);
   });
 
   it('renders the frozen snapshot note in zh', () => {
@@ -22,6 +24,7 @@ describe('FrozenSnapshotNote', () => {
     expect(text).toContain('2026-10-24');
     expect(text).toContain('v5.1');
     expect(text).toContain('主指标 CO₂');
+    expect(text.split(PHRASE)).toHaveLength(2);
   });
 
   it('renders the frozen snapshot note in de', () => {
@@ -32,6 +35,7 @@ describe('FrozenSnapshotNote', () => {
     expect(text).toContain('v5.1');
     expect(text).toContain('Hauptkennzahl');
     expect(text).toContain('Fähigkeitswerte');
+    expect(text.split(PHRASE)).toHaveLength(2);
   });
 
   it('renders nothing for another version or a missing one', () => {

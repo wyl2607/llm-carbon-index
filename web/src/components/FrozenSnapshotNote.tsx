@@ -21,7 +21,6 @@ export const FrozenSnapshotNote: React.FC<Props> = ({ version, accessed, lang = 
   return (
     <div
       role="note"
-      aria-label="Frozen capability snapshot note"
       className="card p-3 text-xs text-[var(--text-muted)] border-[var(--border)] bg-[var(--bg-elev)]"
     >
       {tt.frozenSnapshotNote(version, accessed)}
