@@ -50,12 +50,14 @@ describe('DefaultChoicesNote', () => {
     expect(text).toContain('0.00245 Wh/output token');
     expect(text).toContain('5 models');
     expect(text).toContain('58% of headline CO₂');
-    expect(text).toContain('if priced as small models');
+    expect(text).toContain('if estimated as small models');
     expect(text).toContain('0.0012 Wh/output token');
     expect(text).toContain('−29.6%');
-    expect(text).toContain('if priced as large models');
+    expect(text).toContain('headline −29.6%');
+    expect(text).toContain('if estimated as large models');
     expect(text).toContain('0.005 Wh/output token');
     expect(text).toContain('+60.4%');
+    expect(text).toContain('headline +60.4%');
     expect(text).toContain('E-CLASS-GAP');
 
     // unmapped_grid
@@ -63,10 +65,12 @@ describe('DefaultChoicesNote', () => {
     expect(text).toContain('400 gCO2/kWh');
     expect(text).toContain('23 models');
     expect(text).toContain('20% of headline CO₂');
-    expect(text).toContain('if all ran in the lowest-carbon region');
+    expect(text).toContain('if all ran in the lowest-carbon region in our grid table');
     expect(text).toContain('−8.7%');
-    expect(text).toContain('if all ran in the highest-carbon region');
+    expect(text).toContain('headline −8.7%');
+    expect(text).toContain('if all ran in the highest-carbon region in our grid table');
     expect(text).toContain('+14.0%');
+    expect(text).toContain('headline +14.0%');
     expect(text).toContain('C-GRID-UNMAPPED-ANNUAL');
 
     expect(text).not.toContain('±');
@@ -114,13 +118,15 @@ describe('DefaultChoicesNote', () => {
   it('renders in zh', () => {
     render(<DefaultChoicesNote sensData={sample} lang="zh" />);
     const text = screen.getByRole('note').textContent ?? '';
-    expect(text).toContain('头条数字背后的默认值');
+    expect(text).toContain('主指标背后的默认值');
     expect(text).toContain('5 个模型');
-    expect(text).toContain('占头条 CO₂ 的 58%');
-    expect(text).toContain('若按小型模型计价');
-    expect(text).toContain('若按大型模型计价');
-    expect(text).toContain('最低碳地区');
-    expect(text).toContain('最高碳地区');
+    expect(text).toContain('占主指标 CO₂ 的 58%');
+    expect(text).toContain('若按小型模型估算');
+    expect(text).toContain('若按大型模型估算');
+    expect(text).toContain('主指标 −29.6%');
+    expect(text).toContain('主指标 +60.4%');
+    expect(text).toContain('电网表中碳强度最低的地区');
+    expect(text).toContain('电网表中碳强度最高的地区');
     expect(text).toContain('E-CLASS-GAP');
     expect(text).toContain('C-GRID-UNMAPPED-ANNUAL');
     expect(text).not.toContain('±');
@@ -129,13 +135,15 @@ describe('DefaultChoicesNote', () => {
   it('renders in de', () => {
     render(<DefaultChoicesNote sensData={sample} lang="de" />);
     const text = screen.getByRole('note').textContent ?? '';
-    expect(text).toContain('Standardannahmen hinter der Schlagzeile');
+    expect(text).toContain('Standardannahmen hinter der Hauptkennzahl');
     expect(text).toContain('5 Modelle');
-    expect(text).toContain('58% des Schlagzeilen-CO₂');
-    expect(text).toContain('wenn als kleine Modelle bepreist');
-    expect(text).toContain('wenn als große Modelle bepreist');
-    expect(text).toContain('kohlenstoffärmsten Region');
-    expect(text).toContain('kohlenstoffreichsten Region');
+    expect(text).toContain('58% der CO₂-Hauptkennzahl');
+    expect(text).toContain('bei Schätzung als kleine Modelle');
+    expect(text).toContain('bei Schätzung als große Modelle');
+    expect(text).toContain('Hauptkennzahl −29.6%');
+    expect(text).toContain('Hauptkennzahl +60.4%');
+    expect(text).toContain('niedrigsten Kohlenstoffintensität in unserer Netztabelle');
+    expect(text).toContain('höchsten Kohlenstoffintensität in unserer Netztabelle');
     expect(text).toContain('E-CLASS-GAP');
     expect(text).toContain('C-GRID-UNMAPPED-ANNUAL');
     expect(text).not.toContain('±');

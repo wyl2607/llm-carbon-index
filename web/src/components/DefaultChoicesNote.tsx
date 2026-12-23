@@ -95,7 +95,7 @@ export const DefaultChoicesNote: React.FC<Props> = ({ sensData, lang = 'en' }) =
                   {copy.altLabels[alt.label] ?? alt.label}:{' '}
                   <span className="font-mono">{nf(alt.value, { maximumFractionDigits: 6 })} {choice.unit}</span>
                   {' → '}
-                  <span className="font-mono">{formatSwing(alt.swing_pct)}</span>
+                  <span className="font-mono">{tt.defaultChoicesSwing(formatSwing(alt.swing_pct))}</span>
                 </li>
               ))}
             </ul>
