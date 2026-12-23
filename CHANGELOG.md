@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format loosely follows
 ## [Unreleased]
 ### Added
 - `sensitivity.json` now carries `headline_co2_kg_mid` and `default_choices`, showing the share of the headline CO₂ mid that rests on the `E-CLASS-GAP` energy band and the unmapped-grid default, and the headline mid under each alternative (#149).
+- The Overview and Methodology pages show a "Defaults behind the headline" note with the share and sensitivity of both defaults (#149).
 ### Changed
 - Input lists (crosswalk, closed models, vendor claims) and the market residual floor now fail closed instead of silently falling back to empty/default values (#149).
 - No published number changes.

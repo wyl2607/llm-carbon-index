@@ -7,6 +7,7 @@ Alle bemerkenswerten Änderungen an diesem Projekt werden in dieser Datei dokume
 ## [Unreleased]
 ### Hinzugefügt
 - `sensitivity.json` enthält jetzt `headline_co2_kg_mid` und `default_choices`: Sie zeigen den Anteil des Headline-CO₂-Mittelwerts aus dem `E-CLASS-GAP`-Energieband und dem Standardwert für nicht zugeordnete Netze sowie den Headline-Mittelwert bei Austausch nur dieses Standardwerts (#149).
+- Die Übersichts- und Methodikseiten zeigen einen Hinweis „Standardwerte hinter dem Headline-Wert“ mit Anteil und Sensitivität beider Standardwerte (#149).
 ### Geändert
 - Eingabelisten (Crosswalk, Closed Models, Vendor Claims) und der Marktrest-Floor schlagen jetzt fehl (fail closed), statt still auf leere Listen oder Standardwerte zurückzufallen (#149).
 - Keine veröffentlichten Zahlen ändern sich.
