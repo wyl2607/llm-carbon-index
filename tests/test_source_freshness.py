@@ -26,7 +26,7 @@ def test_electricitymaps_base_url_is_v4():
     assert ELECTRICITYMAPS_BASE_URL == "https://api.electricitymaps.com/v4"
 
 
-def test_registry_marks_aa_stale_after_max_age():
+def test_registry_marks_aa_and_energy_stale_after_max_age():
     sources = [
         {
             "id": "Q-AAII-V41",
@@ -34,7 +34,12 @@ def test_registry_marks_aa_stale_after_max_age():
             "accessed": "2026-01-01",
         },
         {
-            "id": "E-AES-EXAMPLE",
+            "id": "E-CLASS-T-SMALL",
+            "title": "Total-parameter class band <=40B",
+            "accessed": "2026-01-01",
+        },
+        {
+            "id": "E-LEGACY-AES",
             "title": "AI Energy Score v2 example",
             "accessed": "2026-01-01",
         },
@@ -47,7 +52,8 @@ def test_registry_marks_aa_stale_after_max_age():
     stale = check_registry_ages(sources, today=date(2026, 7, 29))
     ids = {s.source_id for s in stale}
     assert "Q-AAII-V41" in ids
-    assert "E-AES-EXAMPLE" in ids
+    assert "E-CLASS-T-SMALL" in ids
+    assert "E-LEGACY-AES" not in ids
     assert "GRID-EM-LIVE" not in ids
 
 
@@ -132,36 +138,49 @@ def test_invalid_frozen_marker_still_alarms(mutate, check_kind, tmp_path):
     assert [s.source_id for s in stale] == ["Q-AAII-V41"]
 
 
-def test_unmarked_source_and_e_star_still_alarm():
+def test_unmarked_source_and_energy_source_still_alarm():
     today = date(2027, 6, 1)
     aa = _valid_entry()
     aa.pop("frozen")
-    e_star = {
-        "id": "E-EXAMPLE",
-        "title": "AI Energy Score v2",
-        "version": "v2",
+    energy = {
+        "id": "E-MLENERGY-MEASURED",
+        "title": "ML.ENERGY Leaderboard task configurations",
+        "version": "commit 2bdd007",
         "accessed": "2026-09-22",
     }
-    stale = check_registry_ages([aa, e_star], today=today)
-    assert {s.source_id for s in stale} == {"Q-AAII-V41", "E-EXAMPLE"}
+    stale = check_registry_ages([aa, energy], today=today)
+    assert {s.source_id for s in stale} == {"Q-AAII-V41", "E-MLENERGY-MEASURED"}
+
+
+ENERGY_SOURCE_IDS = {
+    "E-MLENERGY-MEASURED",
+    "E-CLASS-T-SMALL",
+    "E-CLASS-T-MID",
+    "E-CLASS-T-LARGE",
+}
+
+
+def test_energy_source_ids_exist_in_registry_and_have_90_day_policy():
+    registry = yaml.safe_load(PROVENANCE_SOURCES_PATH.read_text(encoding="utf-8"))
+    assert isinstance(registry, list)
+    registry_ids = {e.get("id") for e in registry if isinstance(e, dict)}
+    for sid in sorted(ENERGY_SOURCE_IDS):
+        assert sid in registry_ids, f"{sid} missing from data/provenance/sources.yaml"
+        assert source_freshness.VOLATILE_SOURCE_MAX_AGE_DAYS.get(sid) == 90
 
 
 def test_real_repo_files_freshness_and_markers():
-    today = date(2099, 1, 1)
     registry = yaml.safe_load(PROVENANCE_SOURCES_PATH.read_text(encoding="utf-8"))
     assert isinstance(registry, list)
 
-    stale = find_stale_static_sources(today=today)
-    stale_ids = [s.source_id for s in stale]
-    assert "Q-AAII-V41" not in stale_ids
+    # Real repo files are clean on 2026-12-24.
+    stale_clean = find_stale_static_sources(today=date(2026, 12, 24))
+    assert stale_clean == []
 
-    e_ids = {
-        e["id"]
-        for e in registry
-        if isinstance(e, dict) and "AI Energy Score" in str(e.get("title") or "")
-    }
-    assert e_ids
-    assert sorted(stale_ids) == sorted(e_ids)
+    # All four energy source ids are stale on 2027-06-01; frozen AA stays exempt.
+    stale = find_stale_static_sources(today=date(2027, 6, 1))
+    stale_ids = {s.source_id for s in stale}
+    assert stale_ids == ENERGY_SOURCE_IDS
 
     frozen_ids = [
         e["id"] for e in registry if isinstance(e, dict) and "frozen" in e
@@ -175,7 +194,7 @@ def test_real_repo_files_freshness_and_markers():
     reg_entry = next(e for e in registry if e.get("id") == "Q-AAII-V41")
     assert reg_entry["frozen"] == cap_sources[0]["frozen"]
 
-    frozen = find_frozen_snapshots(today=today)
+    frozen = find_frozen_snapshots(today=date(2027, 6, 1))
     assert [f.source_id for f in frozen] == ["Q-AAII-V41", "Q-AAII-V41"]
 
 
@@ -191,6 +210,8 @@ def test_main_prints_frozen_section_when_stale(capsys, monkeypatch):
 
     assert "static source ages: STALE" in out
     assert "frozen snapshots (not age-checked):" in out
+    assert "E-MLENERGY-MEASURED accessed=2026-12-24" in out
+    assert "E-CLASS-T-SMALL accessed=2026-12-24" in out
     assert "Q-AAII-V41 version=v4.3.2 accessed=2026-10-24 since=2026-12-23" in out
     assert out.count("Q-AAII-V41") == 2
 

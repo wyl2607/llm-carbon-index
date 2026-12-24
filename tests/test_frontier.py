@@ -8,7 +8,7 @@ Expected public API in `pipeline/frontier.py`
     compute_frontier(models: list[dict]) -> set[str]
         Slugs of models on the HIGH-CONFIDENCE Pareto frontier.
         Eligible to DEFINE the frontier iff:
-            energy_source == "ai_energy_score"  AND  capability_index is not None
+            energy_source == "ml_energy"  AND  capability_index is not None
         Pareto rule, capability ↑ better / intensity ↓ better (intensity = energy_wh_per_mtok["mid"]):
             M is on the frontier iff no eligible N has
                 capability_N >= capability_M AND intensity_N <= intensity_M  (one strict).
@@ -58,7 +58,7 @@ from pipeline.frontier import (  # noqa: E402  (import-fails-until-implemented i
     compute_frontier,
 )
 
-AI = "ai_energy_score"
+AI = "ml_energy"
 FALLBACK = "parameter_class_fallback"
 
 
@@ -78,7 +78,7 @@ def make_model(slug, cap, intensity, co2, energy_source=AI, flags=None):
 def models():
     """Hand-verifiable plane.
 
-    High-confidence (ai_energy_score, capability present):
+    High-confidence (ml_energy, capability present):
         A eff-small     cap40  int.mid 2000   -> frontier
         E mid-lean      cap45  int.mid 3000   -> frontier
         B flagship-lean cap55  int.mid 5000   -> frontier
@@ -267,6 +267,24 @@ class TestEdgeCases:
         fleet = compute_fleet_rightsizing([])
         assert fleet["avoidable_co2_kg"]["mid"] == 0
         assert fleet["models_included"] == 0
+
+    def test_zero_measured_models_frontier_empty_well_defined(self):
+        models_only_fallback = [
+            make_model("fb-a", 40, (1000, 2000, 3000), (1000, 2000, 3000),
+                       energy_source=FALLBACK),
+            make_model("fb-b", 60, (900, 1200, 1800), (900, 1200, 1800),
+                       energy_source=FALLBACK),
+        ]
+        assert compute_frontier(models_only_fallback) == set()
+        annotated = annotate_models(models_only_fallback)
+        assert len(annotated) == 2
+        for row in annotated:
+            assert row["on_frontier"] is False
+            assert "LOW_CONFIDENCE_GAP" in row["flags"]
+        fleet = compute_fleet_rightsizing(models_only_fallback)
+        assert fleet["models_included"] == 0
+        assert fleet["avoidable_co2_kg"] == {"low": 0.0, "mid": 0.0, "high": 0.0}
+        assert fleet["avoidable_pct_of_total"] == {"low": 0.0, "mid": 0.0, "high": 0.0}
 
     def test_ties_capability_and_intensity_both_on_frontier(self):
         # Identical points: neither strictly dominates the other -> both on frontier.

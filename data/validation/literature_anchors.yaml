@@ -6,7 +6,7 @@
 # model_match guides selection of comparable index model or class band from crosswalk + output.
 # query_output_tokens: harness convention for scaling project's wh_per_output_token -> wh_per_query
 #   for apples-to-apples comparison to the cited literature "per query" workload definition.
-# If any file read fails for an anchor, that anchor is skipped (never abort whole run).
+# If an anchor cannot be evaluated, it remains in the output with status=error and a reason.
 #
 # Band assertion: project's derived per-query band must contain the anchor's published mid
 # (band.low <= lit_mid <= band.high). Out-of-band for a *verified* anchor is a surfaced finding,
@@ -21,7 +21,7 @@ anchors:
     source_id: LIT-BLOOM
     verified: true
     query_output_tokens: 800
-    note: "all-in incl idle; per-token-only undercounts → needs idle (see 6j E-IDLE). Uses large-class band fallback as no 176B-dense in current index."
+    note: "all-in incl idle; per-token energy alone undercounts this figure. Uses the largest total-parameter class band fallback (T-LARGE) as no 176B-dense model is in the current index."
 
   - id: LIT-GEMINI
     model_match: { family: "gemini" }
@@ -31,7 +31,7 @@ anchors:
     source_id: LIT-GEMINI
     verified: true
     query_output_tokens: 120
-    note: "median text prompt (Google reported). Our gemini rows use parameter_class_fallback (large band, conservative for closed opacity); lower literature value is expected finding."
+    note: "median text prompt (Google reported). Our gemini rows use the largest total-parameter class fallback band (T-LARGE, conservative for closed opacity); lower literature value is expected finding."
 
   - id: LIT-OPENAI
     model_match: { family: "gpt" }

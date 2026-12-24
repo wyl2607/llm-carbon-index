@@ -23,7 +23,7 @@ from pipeline.provenance import (
     unsourced_numbers,
 )
 
-VALID = {"E-CLASS-LARGE", "C-GRID-EGRID"}
+VALID = {"E-CLASS-T-LARGE", "C-GRID-EGRID"}
 
 
 def test_gate_flags_a_number_missing_source_id():
@@ -50,14 +50,14 @@ def test_clean_tree_passes_and_range_leaf_owned_by_parent():
         {
             "openrouter_slug": "x/y",
             "wh_per_output_token": {"low": 0.001, "mid": 0.002, "high": 0.003},
-            "source_id": "E-CLASS-LARGE",
+            "source_id": "E-CLASS-T-LARGE",
         }
     ]
     assert unsourced_numbers(clean, VALID) == []
 
 
 def test_source_ids_list_form_is_accepted():
-    tree = [{"x": 1, "source_ids": ["E-CLASS-LARGE", "OTHER"]}]
+    tree = [{"x": 1, "source_ids": ["E-CLASS-T-LARGE", "OTHER"]}]
     assert unsourced_numbers(tree, VALID) == []
 
 
@@ -95,9 +95,9 @@ def test_no_quote_guard_claims_are_short_paraphrases():
 
 
 def test_compact_sources_only_emits_referenced_and_is_sorted():
-    out = compact_sources(["C-GRID-EGRID", "E-CLASS-LARGE", "C-GRID-EGRID"])
+    out = compact_sources(["C-GRID-EGRID", "E-CLASS-T-LARGE", "C-GRID-EGRID"])
     ids = [s["id"] for s in out]
-    assert ids == ["C-GRID-EGRID", "E-CLASS-LARGE"]  # deduped + sorted
+    assert ids == ["C-GRID-EGRID", "E-CLASS-T-LARGE"]  # deduped + sorted
     for s in out:
         assert set(s.keys()) == {"id", "title", "publisher", "url", "version", "accessed"}
 

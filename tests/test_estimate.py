@@ -33,20 +33,17 @@ CROSSWALK_YAML = """
   display_name: "MiniMax M2.5"
   origin: "CN"
   open_or_closed: "open"
-  energy_source: "ai_energy_score"
   assumed_region: "cn-north"
 - openrouter_slug: "openai/gpt-4o"
   display_name: "GPT-4o"
   origin: "US"
   open_or_closed: "closed"
-  energy_source: "parameter_class_fallback"
   assumed_provider: "openai"
   assumed_region: "us-east"
 - openrouter_slug: "anthropic/claude-3.5-sonnet"
   display_name: "Claude 3.5 Sonnet"
   origin: "US"
   open_or_closed: "closed"
-  energy_source: "ecologits"
   assumed_provider: "anthropic"
   assumed_region: "us-east"
 """
@@ -54,15 +51,26 @@ CROSSWALK_YAML = """
 INTENSITY_YAML = """
 models:
   - openrouter_slug: "minimax/minimax-m2.5"
+    energy_source: "ml_energy"
     wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "AI Energy Score v2; ASSUMPTIONS#E-MINIMAX-M2.5"
+    source: "ML.ENERGY derived"
+    source_id: "E-MLENERGY-MEASURED"
 parameter_class_fallback:
-  - max_active_params_b: 15
+  - min_total_params_b: 0
+    max_total_params_b: 40
     wh_per_output_token: { low: 0.0005, mid: 0.0012, high: 0.0025 }
-    source: "ASSUMPTIONS#E-CLASS-SMALL"
-  - max_active_params_b: 100
+    source: "test SMALL"
+    source_id: "E-CLASS-T-SMALL"
+  - min_total_params_b: 40
+    max_total_params_b: 200
+    wh_per_output_token: { low: 0.001, mid: 0.002, high: 0.006 }
+    source: "test MID"
+    source_id: "E-CLASS-T-MID"
+  - min_total_params_b: 200
+    max_total_params_b: null
     wh_per_output_token: { low: 0.002, mid: 0.005, high: 0.012 }
-    source: "ASSUMPTIONS#E-CLASS-LARGE"
+    source: "test LARGE"
+    source_id: "E-CLASS-T-LARGE"
 """
 
 CLOSED_YAML = """
@@ -155,7 +163,7 @@ def test_estimate_end_to_end_with_temp_data_and_fallback_labels(monkeypatch, tmp
     mini = next(m for m in out if m["slug"] == "minimax/minimax-m2.5")
     assert mini["origin"] == "CN"
     assert mini["open_or_closed"] == "open"
-    assert mini["energy_source"] == "ai_energy_score"
+    assert mini["energy_source"] == "ml_energy"
     assert mini["grid_source"] == "annual_factor"  # no EM key -> fallback
     assert "FALLBACK_GRID_ANNUAL" in mini["flags"]
     assert mini["region"] == "cn-north"
@@ -209,6 +217,7 @@ def test_unknown_model_fallback_no_crash(monkeypatch, tmp_path):
     assert m["slug"] == "unknown/vendor-xyz-123"
     assert "UNKNOWN_MODEL" in m["flags"]
     assert "FALLBACK_ENERGY_CLASS" in m["flags"]
+    assert "UNKNOWN_SIZE_ASSUMED_LARGE" in m["flags"]
     assert m["energy_source"] == "parameter_class_fallback"
     assert m["energy_kwh"]["mid"] > 0
     # Phase 6E: absent from the crosswalk → flagged UNMAPPED_SLUG with a neutral identity,
@@ -277,7 +286,6 @@ def test_market_residual_floor_prevents_false_zero(monkeypatch, tmp_path):
   display_name: "GPT-4o"
   origin: "US"
   open_or_closed: "closed"
-  energy_source: "parameter_class_fallback"
   assumed_provider: "openai"
   assumed_region: "us-east"
 """,
@@ -320,68 +328,6 @@ def test_market_residual_floor_prevents_false_zero(monkeypatch, tmp_path):
     assert "MARKET_RESIDUAL_FLOOR" in gpt["flags"]
 
 
-def test_idle_term_wired_adds_flag_and_energy(monkeypatch, tmp_path):
-    """E-IDLE: a slug carrying idle data in intensity.yaml gets the idle term added
-    to its energy (flagged IDLE_INCLUDED); models without idle data are unaffected.
-    """
-    cw = _write_yaml(
-        tmp_path,
-        "cw.yaml",
-        """
-- openrouter_slug: "deepseek/deepseek-chat"
-  display_name: "DeepSeek Chat"
-  origin: "CN"
-  open_or_closed: "open"
-  energy_source: "ai_energy_score"
-  assumed_region: "cn-north"
-""",
-    )
-    inten = _write_yaml(
-        tmp_path,
-        "intensity.yaml",
-        """
-models:
-  - openrouter_slug: "deepseek/deepseek-chat"
-    wh_per_output_token: { low: 0.0015, mid: 0.0035, high: 0.008 }
-    idle_kwh_per_day: { low: 3000, mid: 8500, high: 18000 }
-    idle_share_of_day: 0.2
-    idle_source_id: "E-IDLE"
-parameter_class_fallback:
-  - max_active_params_b: 100
-    wh_per_output_token: { low: 0.002, mid: 0.005, high: 0.012 }
-    source: "test"
-""",
-    )
-    clo = _write_yaml(tmp_path, "closed.yaml", CLOSED_YAML)
-    ann = _write_yaml(tmp_path, "annual.yaml", ANNUAL_YAML)
-
-    monkeypatch.setattr("pipeline.estimate.CROSSWALK_PATH", cw)
-    monkeypatch.setattr("pipeline.estimate.INTENSITY_PATH", inten)
-    monkeypatch.setattr("pipeline.estimate.CLOSED_MODELS_PATH", clo)
-    monkeypatch.setattr("pipeline.grid.ANNUAL_FACTORS_PATH", ann)
-
-    recs: list[NormalizedRecord] = [
-        {
-            "date": "2026-06-14",
-            "model_slug": "deepseek/deepseek-chat",
-            "total_tokens": 1_000_000_000,
-            "is_other": False,
-        },
-    ]
-    m = estimate(recs)[0]
-    assert "IDLE_INCLUDED" in m["flags"]
-
-    # energy must exceed the pure-dynamic value (idle adds a positive always-on term)
-    from pipeline.energy import energy_kwh
-    from pipeline.ranges import Range
-    from pipeline.tokens import input_tokens, output_tokens
-
-    out_tok = output_tokens(1_000_000_000)
-    in_tok = input_tokens(1_000_000_000, out_tok)
-    dyn = energy_kwh(Range(0.0015, 0.0035, 0.008), out_tok, in_tok, Range(0.1, 0.2, 0.3))
-    assert m["energy_kwh"]["mid"] > dyn.mid
-
-
 def test_conversion_guards_large_numbers():
     # rough sanity using seeded numbers (via real data paths)
     # 4.55T total * 0.2 = 910B output; ~0.0015 mid wh -> ~1.365M kWh mid
@@ -395,11 +341,12 @@ def test_conversion_guards_large_numbers():
     ]
     out = estimate(recs)
     m = out[0]
-    # v0.2: energy = decode(910B out) + prefill(3.64T in * alpha_mid 0.2) at 0.0015 mid wh
-    #       = (910e9 + 0.2*3.64e12) * 0.0015 / 1000 ≈ 2.457M kWh mid
-    assert 2_400_000 < m["energy_kwh"]["mid"] < 2_520_000
-    # co2 uses 537 g (cn) + pue band mid 1.25 -> mid well above 100k kg
-    assert m["co2_kg"]["mid"] > 100_000
+    # v0.11: minimax/minimax-m2.5 uses the T-LARGE class band mid (crosswalk params_b=230):
+    # effective output tokens = 910e9 + 0.2*3.64e12 = 1.638e12; band mid ~5.71428e-4 Wh/token
+    expected_mid_kwh = 1.638e12 * 0.0005714281746031746 / 1000.0
+    assert m["energy_kwh"]["mid"] == pytest.approx(expected_mid_kwh, rel=1e-9)
+    # co2 uses 537 g (cn) + pue mid 1.25 -> roughly 628k kg
+    assert m["co2_kg"]["mid"] > 500_000
     # v0.2 fields present and consistent
     assert m["co2_kg_total"]["mid"] > m["co2_kg"]["mid"]  # operational + embodied
     assert m["water_liters"]["mid"] > 0
@@ -439,18 +386,31 @@ def test_slug_with_date_suffix_resolves_via_crosswalk(monkeypatch, tmp_path):
   display_name: "MiniMax M3"
   origin: "CN"
   open_or_closed: "open"
-  energy_source: "ai_energy_score"
   assumed_region: "cn-north"
 """
     intensity_yaml = """
 models:
   - openrouter_slug: "minimax/minimax-m3"
+    energy_source: "ml_energy"
     wh_per_output_token: { low: 0.0006, mid: 0.0014, high: 0.0028 }
     source: "test"
+    source_id: "E-MLENERGY-MEASURED"
 parameter_class_fallback:
-  - max_active_params_b: 100
+  - min_total_params_b: 0
+    max_total_params_b: 40
+    wh_per_output_token: { low: 0.0005, mid: 0.0012, high: 0.0025 }
+    source: "test SMALL"
+    source_id: "E-CLASS-T-SMALL"
+  - min_total_params_b: 40
+    max_total_params_b: 200
+    wh_per_output_token: { low: 0.001, mid: 0.002, high: 0.006 }
+    source: "test MID"
+    source_id: "E-CLASS-T-MID"
+  - min_total_params_b: 200
+    max_total_params_b: null
     wh_per_output_token: { low: 0.002, mid: 0.005, high: 0.012 }
-    source: "test fallback"
+    source: "test LARGE"
+    source_id: "E-CLASS-T-LARGE"
 """
     cw = _write_yaml(tmp_path, "cw.yaml", cw_yaml)
     inten = _write_yaml(tmp_path, "intensity.yaml", intensity_yaml)
@@ -542,7 +502,7 @@ parameter_class_fallback:
     assert m["slug"] == "minimax/minimax-m3-20260531"
     # But resolved via crosswalk (not UNKNOWN)
     assert m["origin"] == "CN"
-    assert m["energy_source"] == "ai_energy_score"
+    assert m["energy_source"] == "ml_energy"
     assert "UNKNOWN_MODEL" not in m["flags"]
     assert "FALLBACK_ENERGY_CLASS" not in m["flags"]
     # Specific intensity used (not the large fallback band)
@@ -555,7 +515,6 @@ def test_crosswalk_entry_only_applies_from_valid_date(monkeypatch, tmp_path):
   valid_from: "2026-09-13"
   display_name: "Mapped model"
   origin: "US"
-  energy_source: "parameter_class_fallback"
   active_params_b: 8
   assumed_region: "us-east"
 """)

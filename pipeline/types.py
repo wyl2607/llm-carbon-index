@@ -15,14 +15,14 @@ from typing import Literal, NotRequired, TypedDict
 
 Origin = Literal["CN", "US", "EU", "OTHER"]
 OpenOrClosed = Literal["open", "closed"]
-EnergySource = Literal["ai_energy_score", "ecologits", "parameter_class_fallback"]
+EnergySource = Literal["ml_energy", "parameter_class_fallback"]
 GridSource = Literal["electricity_maps_live", "eia_live", "annual_factor"]
 # flags vocabulary (DATA_SCHEMAS §Conventions). ILLUSTRATIVE_SAMPLE is dev-only.
 Flag = Literal[
     "UNKNOWN_MODEL",
     "UNMAPPED_SLUG",
     "FALLBACK_ENERGY_CLASS",
-    "FALLBACK_ENERGY_BAND_GAP",
+    "UNKNOWN_SIZE_ASSUMED_LARGE",
     "FALLBACK_GRID_ANNUAL",
     "ASSUMED_REGION",
     "CLOSED_MODEL_ASSUMED",

@@ -127,8 +127,7 @@ def test_validate_literature_returns_one_record_per_input_anchor(tmp_path: Path)
     res = validate_literature(doc, out_path=tmp_path / "validation.json")
     recs = res.get("literature_anchors") or []
     anchors = _load_anchors()
-    # at least as many as input anchors (some may have been skipped on I/O error, but normally equal)
-    assert len(recs) >= len(anchors) - 1  # tolerate at most one skip in degraded env
+    assert {r.get("id") for r in recs} == {a.get("id") for a in anchors}
     # every produced record has the required shape keys
     for r in recs:
         for k in ("id", "anchor", "band", "status", "source_id", "verified"):
@@ -239,3 +238,15 @@ def test_invalid_token_count_is_explicitly_skipped(synthetic_literature, tmp_pat
     assert records[0]["used"]["query_output_tokens"] == token_count
     assert records[1]["status"] == "pass"
     assert json.loads(out.read_text())["literature_anchors"] == records
+
+
+@pytest.mark.parametrize("band", [
+    None,
+    {},
+    {"low": 0.01, "mid": 0.02},
+    {"low": 0.01, "high": 0.03},
+    {"mid": 0.02, "high": 0.03},
+])
+def test_missing_energy_band_or_endpoint_raises_instead_of_defaulting(band):
+    with pytest.raises(ValueError, match="wh_per_output_token"):
+        literature._wh_band_range(band, "test band")

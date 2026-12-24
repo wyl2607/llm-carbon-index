@@ -20,6 +20,7 @@ NORMALIZED_PATH = RAW_DIR / "normalized.jsonl"       # appended, deduped on (dat
 CROSSWALK_PATH = DATA_DIR / "crosswalk" / "model_crosswalk.yaml"
 CAPABILITY_PATH = DATA_DIR / "model_capability.yaml"   # Phase 6M frontier X axis (capability)
 INTENSITY_PATH = DATA_DIR / "energy" / "intensity.yaml"
+EVIDENCE_PATH = DATA_DIR / "energy" / "evidence.yaml"
 CLOSED_MODELS_PATH = DATA_DIR / "assumptions" / "closed_models.yaml"
 VENDOR_CLAIMS_PATH = DATA_DIR / "assumptions" / "vendor_claims.yaml"
 METHODOLOGY_FACTORS_PATH = DATA_DIR / "assumptions" / "methodology_factors.yaml"
@@ -34,6 +35,7 @@ PROVENANCE_GATED_PATHS = (
     CROSSWALK_PATH,
     CAPABILITY_PATH,
     INTENSITY_PATH,
+    EVIDENCE_PATH,
     CLOSED_MODELS_PATH,
     VENDOR_CLAIMS_PATH,
     METHODOLOGY_FACTORS_PATH,

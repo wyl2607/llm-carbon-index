@@ -74,11 +74,15 @@ def _model_co2_under(
     in_tok = input_tokens(total_tok, out_tok)
 
     # --- energy intensity ---------------------------------------------------
-    wh_d = m.get("wh_per_output_token", {})
-    if wh_endpoint:
-        wh_v = float(wh_d.get(wh_endpoint, wh_d.get("mid", 0.005)))
-    else:
-        wh_v = float(wh_d.get("mid", 0.005))
+    wh_d = m.get("wh_per_output_token")
+    if not isinstance(wh_d, dict):
+        raise ValueError(f"model {m.get('slug')!r} missing wh_per_output_token")
+    wh_key = wh_endpoint or "mid"
+    if wh_key not in wh_d:
+        raise ValueError(
+            f"model {m.get('slug')!r} missing wh_per_output_token.{wh_key}"
+        )
+    wh_v = float(wh_d[wh_key])
     wh = Range(wh_v, wh_v, wh_v)   # scalar wrapped as degenerate Range
 
     # prefill alpha kept at documented mid (0.2) for all non-energy sweeps
@@ -216,9 +220,9 @@ def default_choice_sensitivity(models: list[dict], intensity_table: dict) -> lis
     """Show what the headline CO2 mid would be if ONLY one methodology default changed.
 
     Two defaults carry most of the headline:
-      - energy_band_gap: rows on E-CLASS-GAP (15-30B active params) vs the
-        neighbouring E-CLASS-SMALL / E-CLASS-LARGE fallback bands from
-        intensity_table. Gap rows have no idle term, so swap wh linearly.
+      - energy_unknown_size: rows flagged UNKNOWN_SIZE_ASSUMED_LARGE conservatively
+        priced with the E-CLASS-T-LARGE band vs the E-CLASS-T-SMALL / E-CLASS-T-MID
+        alternatives from intensity_table; swap wh linearly.
       - unmapped_grid: rows flagged UNMAPPED_SLUG, using their own annual grid
         range low/high instead of the default carbon_intensity_gco2_kwh. CO2
         scales linearly with grid intensity.
@@ -262,30 +266,31 @@ def default_choice_sensitivity(models: list[dict], intensity_table: dict) -> lis
 
     choices: list[dict] = []
 
-    # --- energy_band_gap ------------------------------------------------------
-    gap_rows = [m for m in models if m.get("energy_source_id") == "E-CLASS-GAP"]
-    if gap_rows:
+    # --- energy_unknown_size --------------------------------------------------
+    unknown_rows = [
+        m for m in models
+        if "UNKNOWN_SIZE_ASSUMED_LARGE" in (m.get("flags") or [])
+    ]
+    if unknown_rows:
         bands = intensity_table["parameter_class_fallback"]
         by_sid = {b["source_id"]: b for b in bands}
+        default_sid = "E-CLASS-T-LARGE"
         default_wh = float(
-            by_sid["E-CLASS-GAP"]["wh_per_output_token"]["mid"]
+            by_sid[default_sid]["wh_per_output_token"]["mid"]
         )
-        gap_mids = [float(m["co2_kg"]["mid"]) for m in gap_rows]
-        alt_band_ids = [
-            b["source_id"] for b in bands if b["source_id"] in ("E-CLASS-SMALL", "E-CLASS-LARGE")
-        ]
+        unknown_mids = [float(m["co2_kg"]["mid"]) for m in unknown_rows]
         alternatives = []
-        for sid in alt_band_ids:
+        for sid in ("E-CLASS-T-SMALL", "E-CLASS-T-MID"):
             alt_wh = float(by_sid[sid]["wh_per_output_token"]["mid"])
-            alt_mids = [mid * alt_wh / default_wh for mid in gap_mids]
+            alt_mids = [mid * alt_wh / default_wh for mid in unknown_mids]
             alternatives.append((sid, alt_wh, alt_mids))
         choices.append(_entry(
-            "energy_band_gap",
-            "E-CLASS-GAP",
+            "energy_unknown_size",
+            default_sid,
             "Wh/output token",
             default_wh,
-            gap_rows,
-            gap_mids,
+            unknown_rows,
+            unknown_mids,
             alternatives,
         ))
 

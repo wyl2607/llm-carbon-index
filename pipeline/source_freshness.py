@@ -8,7 +8,14 @@ Policy (days since ``accessed``):
   - Q-AAII-V41 (Artificial Analysis Intelligence Index): 45d — frozen since
     2026-12-23 at v4.3.2 (AA moved to v5.1 and no longer publishes scores for
     these models); exempt only while its complete ``frozen`` marker stays valid
-  - AI Energy Score entries (title contains "AI Energy Score"): 90d
+  - Energy evidence sources (explicit ids below): 90d — E-MLENERGY-MEASURED,
+    E-CLASS-T-SMALL, E-CLASS-T-MID and E-CLASS-T-LARGE follow a pinned
+    ML.ENERGY Leaderboard commit; the leaderboard may publish a new version, so
+    somebody must look every 90 days
+  - Static publications have no age limit: E-OVERHEAD-GOOGLE (paper) and
+    E-FLEET-DEEPSEEK (DeepSeek disclosure) are fixed publications
+
+Entries are matched by explicit source id only; there is no title matching.
 
 An entry past its max age is exempt only when it has a complete, valid ``frozen``
 marker: a mapping with non-empty string ``version``, ``since``, ``reason`` and
@@ -34,11 +41,11 @@ from pipeline.config import CAPABILITY_PATH, PROVENANCE_SOURCES_PATH, REPO_ROOT
 # source_id -> max age days
 VOLATILE_SOURCE_MAX_AGE_DAYS: dict[str, int] = {
     "Q-AAII-V41": 45,
+    "E-MLENERGY-MEASURED": 90,
+    "E-CLASS-T-SMALL": 90,
+    "E-CLASS-T-MID": 90,
+    "E-CLASS-T-LARGE": 90,
 }
-
-# Any registry entry whose title matches is treated as AI Energy Score snapshot.
-AI_ENERGY_TITLE_SUBSTRING = "AI Energy Score"
-AI_ENERGY_MAX_AGE_DAYS = 90
 
 FROZEN_MARKER_FIELDS = ("version", "since", "reason", "review_when")
 
@@ -118,9 +125,6 @@ def check_registry_ages(
         if not isinstance(sid, str) or not sid:
             continue
         max_age: int | None = VOLATILE_SOURCE_MAX_AGE_DAYS.get(sid)
-        title = str(entry.get("title") or "")
-        if max_age is None and AI_ENERGY_TITLE_SUBSTRING in title:
-            max_age = AI_ENERGY_MAX_AGE_DAYS
         if max_age is None:
             continue
         accessed_raw = entry.get("accessed")
