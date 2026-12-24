@@ -6,10 +6,12 @@
 本项目的所有显著变更均记录于此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/)。
 
 ## [Unreleased]
+
 ### 新增
 - `sensitivity.json` 新增 `headline_co2_kg_mid` 与 `default_choices`，展示主指标 CO₂ 中值有多少来自 `E-CLASS-GAP` 能耗区间与未映射模型电网默认值，以及在仅替换该默认值时的主指标中值 (#149)。
 - 网页概览页和方法论页新增“主指标背后的默认值”说明，标出两项默认值的占比与敏感度 (#149)。
 ### 变更
+- `data/energy/intensity.yaml` 中的能耗数值在文档、溯源信息与网页中统一表述为本项目估算而非基准测量；数据字段名（`energy_measured_fraction`、`models_measured`、层级值 `measured`）与注册表标题保持不变以兼容。
 - 输入列表（crosswalk、closed models、vendor claims）以及市场残差下限改为 fail closed：文件不可读、格式错误或缺少键时直接中止运行，不再静默回退为空列表或默认值 (#149)。
 - `Q-AAII-V41` 能力快照（Artificial Analysis Intelligence Index v4.3.2）在 `data/provenance/sources.yaml` 与 `data/model_capability.yaml` 中标记为自 2026-12-23 起冻结，因为 Artificial Analysis 已升级至 v5.1 且不再为这些模型公布分数；新鲜度门禁仍对所有 `E-*` 来源告警，前沿页面显示冻结快照说明 (#285)。
 - 已发布的数字没有变化。

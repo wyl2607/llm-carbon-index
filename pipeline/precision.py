@@ -10,6 +10,10 @@ fabrication risk (CLAUDE.md scope statement reinforced, not weakened).
 (the caller passes the estimates list, which already excludes the OpenRouter
 `other`/uncovered aggregate). Each axis sums to 1.0 (± float tolerance).
 
+Published field names (`energy_measured_fraction`, `models_measured`) and the tier
+value "measured" are historical names kept for compatibility: they mean a
+model-specific project estimate, not a measurement.
+
 L2 (live-grid honesty): grid_live_fraction (and grid_live_models) will be >0 only
 for runs where carbon_intensity actually returned a live source ("electricity_maps_live"
 or "eia_live"). In all committed history goldens and under the verify harness it is
@@ -23,7 +27,7 @@ from collections.abc import Iterable
 
 from pipeline.types import ModelEstimate
 
-# energy_source values that count as a real measurement vs a parameter-class guess.
+# energy_source values that mean a model-specific project estimate vs a parameter-class band.
 # (DATA_SCHEMAS §1: energy_source ∈ ai_energy_score | ecologits | parameter_class_fallback)
 _MEASURED_ENERGY_SOURCES = ("ai_energy_score", "ecologits")
 # grid_source values (DATA_SCHEMAS §1)
@@ -33,7 +37,8 @@ _LIVE_GRID_SOURCES = ("electricity_maps_live", "eia_live")  # | annual_factor
 def energy_tier(model: ModelEstimate) -> str:
     """Map a model's energy_source to its precision tier.
 
-    Returns "measured" for ai_energy_score / ecologits, else "class_fallback".
+    Returns the historical published value "measured" for ai_energy_score / ecologits
+    (meaning a model-specific project estimate, not a measurement), else "class_fallback".
     """
     if model.get("energy_source") in _MEASURED_ENERGY_SOURCES:
         return "measured"
@@ -55,9 +60,10 @@ def precision_fractions(models: Iterable[ModelEstimate]) -> dict:
     """Token-weighted precision fractions over the modeled records.
 
     Weighted by `total_tokens` (not model count) so the figure reflects how much
-    of the *published traffic* rests on measured vs fallback inputs. Each axis
+    of the *published traffic* rests on model-specific project estimates vs parameter-class
+    bands. Each axis
     sums to 1.0. When there are no modeled tokens, the honest default is the
-    all-fallback state (measured/live = 0.0).
+    all-fallback state (model-specific/live = 0.0).
     """
     total = 0
     energy_measured = 0

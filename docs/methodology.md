@@ -26,7 +26,7 @@ origin neutrality, rank stability under alternative assumptions) are in
 ```
 total_tokens (OpenRouter rankings-daily)
    └─ × 0.20  ──────────────▶ est_output_tokens          [A2, 80:20 input:output]
-        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; AI Energy Score / EcoLogits]
+        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; project estimates]
              └─ / 1000 ─────────────────▶ energy_kWh      [Wh→kWh guard]
                   └─ × PUE ──────────────▶ facility_kWh   [A4, default 1.2]
                        └─ × grid_gCO2/kWh ▶ gCO2           [C-GRID-* / Electricity Maps live]
@@ -62,14 +62,14 @@ deliberately conservative envelope (see §4).
 
 | ID | What | Value | Source |
 |---|---|---|---|
-| A1 | Model subset (MVP) | OpenRouter top open models w/ AI Energy Score data + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
+| A1 | Model subset (MVP) | OpenRouter top open models with project energy estimates + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
 | A2 | Input:output token ratio | 80:20 → `est_output_tokens = total × 0.20`; input = total − output | OpenRouter usage study (refine) |
 | A3 | DC region per model | one assumed region/provider; closed = `CLOSED_MODEL_ASSUMED` | DC-series |
 | A4 | PUE | **band 1.1 / 1.25 / 1.56** (was flat 1.2) | Uptime Institute 2024 / Google |
 | E-PREFILL | Input-token energy | `α·wh_out`, α = 0.1 / 0.2 / 0.3 | arXiv:2507.11417, 2512.03024 |
 | C-EMBODIED | Embodied carbon | `op × {0.28,0.39,0.54}` (≈22–35 % of total) | BLOOM LCA; arXiv:2508.06524, 2501.15829 |
 | W-WATER | Water (L/kWh) | on-site 0.3/0.9/1.8 + off-site EWIF 2.0/3.14/4.35 | Li et al. arXiv:2304.03271 |
-| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | AI Energy Score v2 + EcoLogits |
+| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | Project bands informed by AI Energy Score + EcoLogits |
 | E-{model} | Per-model Wh/token | e.g. closed Claude-class 0.0025–0.006–0.015 (widest) | per-model entries |
 | C-GRID-* | Annual grid factors (gCO₂/kWh) | us-east 380 (EPA eGRID2022), europe-west 230 (Ember 2024), cn-north 537 (Ember 2023), eu-27 242, default 400 | EPA / Ember |
 
@@ -92,15 +92,16 @@ for closed models). A bare point number anywhere in the JSON or UI is a bug.
 
 ### 4a. Estimation-tier precision (`totals.precision`, methodology v0.3.0)
 
+The headline rests on these project energy estimates; the historical field names below do not mean the energy was directly measured.
+
 Beyond the uncertainty *band*, we also publish what **tier of input** each number
 rests on. Every row already carries an `energy_source`
-(`ai_energy_score` / `ecologits` → a real measurement; `parameter_class_fallback`
+(`ai_energy_score` / `ecologits` → a model-specific project estimate; `parameter_class_fallback`
 → a parameter-class guess) and a `grid_source`
 (`electricity_maps_live` → live grid intensity; `annual_factor` → an annual
 average). `totals.precision` aggregates these flags into four fractions:
 
-- **`energy_measured_fraction`** — share of modeled traffic whose energy rests on
-  a measurement (AI Energy Score or EcoLogits), and its complement
+- **`energy_measured_fraction`** — historical field name for the share of modeled traffic whose energy uses a model-specific project estimate (informed by AI Energy Score or EcoLogits), and its complement
   **`energy_class_fallback_fraction`** (parameter-class fallback). The two sum to 1.0.
 - **`grid_live_fraction`** — share whose grid intensity came from live Electricity
   Maps, and its complement **`grid_annual_fallback_fraction`** (annual table). The
@@ -108,9 +109,9 @@ average). `totals.precision` aggregates these flags into four fractions:
 
 These fractions are **token-weighted by `total_tokens`**, not count-weighted, and
 computed over the modeled rows only (the `other`/uncovered aggregate is excluded).
-Token-weighting is deliberate: it answers *"how much of the published footprint
-rests on measured inputs?"*, which is what a reader should trust — a single
-high-traffic fallback model matters far more than several tiny measured ones. A
+Token-weighting is deliberate: it shows how much of the published footprint rests
+on model-specific estimates versus parameter-class bands, and neither is a measurement —
+a single high-traffic fallback model matters far more than several tiny model-specific rows. A
 count companion (`models_measured` / `models_total`, `grid_live_models`) is also
 published for legible UI copy. This block introduces **no new sourced numbers**;
 it only reports what the per-row flags already imply.
@@ -223,7 +224,7 @@ in `README.md`.
   `source_citation` and shown in the UI (L-OR-CITATION).
 - Grid intensity: EIA hourly (PJM/us-east when EIA_API_KEY present) + Electricity Maps (live) + Ember / EPA eGRID (annual fallback),
   recorded per row via `grid_source`.
-- Energy: Hugging Face **AI Energy Score** + **EcoLogits** (E-METHOD).
+- Energy: project estimates informed by Hugging Face **AI Energy Score** + **EcoLogits** (E-METHOD).
 
 ## 11. Reproduce & verify
 
@@ -264,7 +265,7 @@ Luccioni et al. (2023), in the BLOOM full-lifecycle assessment, produced the fir
 
 Faiz et al. (2023) presented LLMCarbon, an end-to-end operational-plus-embodied projection model for dense and MoE architectures that achieved ~8 % validation error against measured workloads, with embodied shares of 24–35 % [3]. The present effort is narrower—focused on inference flow and real-time public rankings—and is therefore complementary; a hybrid cross-validation between the two frameworks is identified as a future opportunity.
 
-Hugging Face's AI Energy Score offers a standardized, CodeCarbon-backed inference energy benchmark [4]; the project consumes these figures directly as the primary measured anchor for its E-series assumptions. EcoLogits supplies an independent GenAI API inference estimator used as the E-METHOD baseline and for closed-model coverage [5]. CodeCarbon is the common local measurement substrate underlying several of the cited benchmarks [6].
+Hugging Face's AI Energy Score offers a standardized, CodeCarbon-backed inference energy benchmark [4]; the project's E-series values are estimates and cannot be reproduced from its published data. EcoLogits supplies an independent GenAI API inference estimator used as the E-METHOD baseline and for closed-model coverage [5]. CodeCarbon is the common local measurement substrate underlying several of the cited benchmarks [6].
 
 Jegham et al. (2025) benchmarked energy, water and carbon across more than thirty models under realistic infrastructure conditions and documented that long-prompt workloads can exceed 30+ Wh per query [7]. Their findings directly motivate the deliberately wide uncertainty ranges adopted throughout this estimation pipeline.
 
@@ -274,7 +275,7 @@ The table below positions this project against the three openly documented tools
 
 | Project | What it estimates | Energy basis | How this project differs |
 | --- | --- | --- | --- |
-| **This project** (LLM Carbon Index) | CO₂ of OpenRouter-visible LLM inference, per model per day; operational headline plus full-lifecycle total | Token counts from OpenRouter rankings × Wh per output token from measured anchors or parameter-class fallback, plus a prefill term; PUE band → grid intensity; amortised embodied term added in v0.2 | — |
+| **This project** (LLM Carbon Index) | CO₂ of OpenRouter-visible LLM inference, per model per day; operational headline plus full-lifecycle total | Token counts from OpenRouter rankings × project-estimated Wh per output token or parameter-class fallback, plus a prefill term; PUE band → grid intensity; amortised embodied term added in v0.2 | — |
 | **ML CO2 Impact** [10] | Carbon emitted by an ML/compute experiment specified as hardware type, hours used, cloud provider and region [10] | Power × runtime × grid carbon intensity; the calculator states that it does **not** apply data-center PUE, and it defaults to yearly/static grid averages [10] | Inputs are token volumes for live inference traffic, not GPU-hours for one experiment; reports `{low, mid, high}` ranges rather than a single raw/offset pair; includes an amortised embodied term (ML CO2 Impact's embodied treatment is not documented); uses live Electricity Maps/EIA grid data when keys are present instead of only static averages |
 | **AI Energy Score** [4][11] | Relative GPU energy efficiency of AI models on standardized tasks, in Wh per 1,000 queries, summarized as a 1–5 star tier [11] | Benchmarked on NVIDIA H100 with CodeCarbon; the score uses GPU energy only, with CPU/RAM and PUE listed as separate terms to add [11] | Estimates CO₂ for live OpenRouter traffic per model/day rather than benchmarking a model in isolation; reports uncertainty ranges instead of a star tier; includes an amortised embodied term (the score covers GPU energy only); applies a grid carbon factor, which the score itself does not estimate |
 | **EcoLogits** [5][12] | Environmental impacts of a generative-AI inference request — energy, carbon and water, usage plus embodied [12] | Parametric GPU-energy model fitted to the ML.ENERGY Leaderboard (active parameters, batch size), plus server energy and PUE; country-level average electricity-mix factors; embodied impacts via BoaviztAPI [12] | Also per request, but this project aggregates OpenRouter-visible traffic per model/day across providers; uses EcoLogits-class assumptions as closed-model anchors; applies its own PUE band, live/annual grid fallback and embodied ratio. Both report ranges; the aggregation and grid treatment differ, and EcoLogits grid factors are country averages rather than real-time [12] |
@@ -321,7 +322,7 @@ Literature numbers differ for well-understood reasons:
 - Jegham et al. (arXiv:2505.09598) document both short-query (0.42 Wh) and long-prompt extremes (29 Wh). Our harness uses a typical-query scaling factor; long-prompt outliers are expected to flag and are surfaced for readers.
 - Strubell et al. (arXiv:1906.02243) established the original call for energy reporting that this work extends from training to public inference traffic.
 - LLMCarbon / Faiz et al. (arXiv:2309.14393) supplied end-to-end modeling precedent (operational + embodied) whose 24–35 % embodied share informed C-EMBODIED.
-- HF AI Energy Score and EcoLogits remain the primary measured inputs (E-series); the literature harness provides an external sanity layer rather than replacing them.
+- HF AI Energy Score and EcoLogits inform the project-estimated E-series; the literature harness provides an external sanity layer rather than replacing them.
 
 Out-of-band verified anchors are retained in `validation.json` and can be inspected on every run. They are design signals (e.g. "our conservative closed fallback exceeds a vendor's reported median") rather than failures. The harness runs in the test suite (`pytest tests/test_literature_anchors.py`) and can be invoked standalone; any single file read error skips only the affected anchor.
 

@@ -6,7 +6,7 @@ This document outlines the principles used to ensure the LLM Carbon Index remain
 
 There is a fundamental information gap between open-weights models and proprietary "closed" models.
 
-- **Open Models**: Energy intensity is derived from direct measurements (e.g., AI Energy Score [E-METHOD]) or known parameter counts and architectures.
+- **Open Models**: Energy intensity uses model-specific project estimates (informed by AI Energy Score [E-METHOD]) or known parameter counts and architectures; these are not direct measurements.
 - **Closed Models**: Energy intensity is modeled using EcoLogits-class assumptions [E-METHOD, A3], which involve wider uncertainty bands to account for undisclosed parameter counts, hardware, and facility efficiency.
 
 **Fairness Rules:**

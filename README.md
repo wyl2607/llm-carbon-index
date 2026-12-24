@@ -37,7 +37,7 @@ Static-first, no server to babysit (per [`PLAN.md`](PLAN.md)):
 ```
 OpenRouter rankings ─▶ pipeline (Python) ─▶ data/output/*.json (committed by CI) ─▶ web/ (Vite + React, static)
                                   │
-                      EcoLogits + AI Energy Score   (energy)
+                      Project energy estimates (informed by AI Energy Score / EcoLogits)
                       Electricity Maps + annual fallbacks   (grid)
 ```
 
@@ -65,7 +65,7 @@ vitest) and deployed. Daily `chore(data)` commits are frequent; skip them with
 | 5 | Methodology doc + CI + deploy | ✅ done |
 | 6A–6E | Green scenarios · market-vs-location · history/Jevons · water (WUE) · coverage automation | ✅ done |
 | 6F–6I | Estimation-tier honesty · provenance ledger (no-unsourced-number gate) · reproducibility harness (`make verify`) · fairness + boundary | ✅ done |
-| 6J–6K | Measured per-token energy + idle term (current `energy_measured_fraction` is reported in `data/output/latest.json`) · OAT sensitivity analysis | ✅ done |
+| 6J–6K | Model-specific project energy estimates + idle term (current `energy_measured_fraction` is reported in `data/output/latest.json`) · OAT sensitivity analysis | ✅ done |
 | 6L–6R | Retrofuturist re-skin · ranking → tiering · physical embodied estimator · literature cross-validation · MoE active-param energy · dynamic regime/batching · ESG/CSRD Scope-2 export | ✅ done |
 
 ## Repository layout
@@ -122,7 +122,7 @@ See `docs/methodology.md` §11 for snapshot layout, `manifest.json` checksums, g
 
 - Rankings: `Source: OpenRouter (openrouter.ai/rankings), as of {date}`.
 - Grid intensity: EIA hourly (PJM for us-east when keyed) + Ember/IEA annual (fallback). Live grid accounts for `grid_live_fraction` (see `data/output/latest.json`); the remainder uses annual fallbacks (see `docs/methodology.md` §11a).
-- Energy: EcoLogits + Hugging Face AI Energy Score. See [`docs/methodology.md`](docs/methodology.md).
+- Energy: project estimates informed by EcoLogits and Hugging Face AI Energy Score. See [`docs/methodology.md`](docs/methodology.md).
 
 ## License
 

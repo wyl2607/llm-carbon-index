@@ -6,10 +6,12 @@ All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+
 ### Added
 - `sensitivity.json` now carries `headline_co2_kg_mid` and `default_choices`, showing the share of the headline CO₂ mid that rests on the `E-CLASS-GAP` energy band and the unmapped-grid default, and the headline mid under each alternative (#149).
 - The Overview and Methodology pages show a "Defaults behind the headline" note with the share and sensitivity of both defaults (#149).
 ### Changed
+- Energy values in `data/energy/intensity.yaml` are described as this project's estimates, not benchmark measurements across docs, provenance and the web UI; data field names (`energy_measured_fraction`, `models_measured`, tier `measured`) and registry titles stay unchanged for compatibility.
 - Input lists (crosswalk, closed models, vendor claims) and the market residual floor now fail closed instead of silently falling back to empty/default values (#149).
 - The `Q-AAII-V41` capability snapshot (Artificial Analysis Intelligence Index v4.3.2) is marked `frozen` since 2026-12-23 in `data/provenance/sources.yaml` and `data/model_capability.yaml`, because AA moved to v5.1 and no longer publishes scores for these models; the freshness gate still alarms for every `E-*` source, and the frontier page shows a frozen-snapshot note (#285).
 - No published number changes.

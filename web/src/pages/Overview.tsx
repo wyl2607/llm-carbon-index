@@ -10,6 +10,7 @@ import { KpiCards } from '../components/KpiCards';
 import { WhatIfSimulator } from '../components/WhatIfSimulator';
 import { EsgExportPanel } from '../components/EsgExportPanel';
 import { HistoryViewer } from '../components/HistoryViewer';
+import { EnergyBasisNote } from '../components/EnergyBasisNote';
 import { OriginDonut } from '../components/OriginDonut';
 import { formatCO2Range, formatWaterRange } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -109,6 +110,8 @@ export default function Overview() {
             modeledFraction={data.totals?.modeled_traffic_fraction}
           />
         )}
+
+        <EnergyBasisNote lang={lang} className="mt-5" />
 
         {/* v0.2 lifecycle + water strip — operational vs embodied vs total + water */}
         {totals?.co2_kg_total && totals?.co2_kg_embodied && (

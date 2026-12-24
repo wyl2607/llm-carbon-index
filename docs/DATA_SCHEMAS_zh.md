@@ -63,7 +63,7 @@
     "uncovered_tokens": 0,                       // OpenRouter "other" 聚合，未单独建模
     "modeled_traffic_fraction": 0.0,             // (total_tokens - uncovered) / total_tokens；量化范围诚实度
     "precision": {                               // Phase 6F: 估算层级诚实度（报告现有 energy_source/grid_source 标志；无新来源数字）
-      "energy_measured_fraction": 0.0,           // 按 token 加权；实测（ai_energy_score/ecologits）÷ 已建模 token
+      "energy_measured_fraction": 0.0,           // 历史字段名；按 token 加权的型号级项目估算 ÷ 已建模 token
       "energy_class_fallback_fraction": 1.0,     // 与 energy_measured_fraction 合计为 1.0
       "grid_live_fraction": 0.0,                 // 按 token 加权；electricity_maps_live ÷ 已建模 token
       "grid_annual_fallback_fraction": 1.0,      // 与 grid_live_fraction 合计为 1.0
@@ -117,7 +117,7 @@
 models:
   - openrouter_slug: "minimax/minimax-m2.5"
     wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "AI Energy Score v2 (HF); see ASSUMPTIONS.md#E-MINIMAX"
+    source: "本项目估算，不是基准测量；见 ASSUMPTIONS.md#E-MINIMAX-M2.5"
 
 parameter_class_fallback:            # 当模型 energy_source 为 parameter_class_fallback 或 UNKNOWN 时使用
   - max_active_params_b: 15

@@ -28,7 +28,7 @@ Statisch zuerst, kein Server zum Betreuen (gemäß [`PLAN.md`](PLAN.md)):
 ```
 OpenRouter rankings ─▶ pipeline (Python) ─▶ data/output/*.json (committed by CI) ─▶ web/ (Vite + React, static)
                                   │
-                      EcoLogits + AI Energy Score   (Energie)
+                      Projektschätzungen (orientiert an AI Energy Score / EcoLogits)
                       Electricity Maps + jährliche Fallbacks   (Stromnetz)
 ```
 
@@ -47,7 +47,7 @@ Streng phasenweise gebaut ([`PLAN.md`](PLAN.md)); das maßgebliche Phasen-Regist
 | 5 | Methodik-Dokument + CI + Deployment | ✅ fertig |
 | 6A–6E | Ökostrom-Szenarien · markt- vs. standortbasiert · Verlauf/Jevons · Wasser-Fußabdruck (WUE) · Abdeckungs-Automatisierung | ✅ fertig |
 | 6F–6I | Schätzungs-Ehrlichkeit · Provenienz-Register („keine Zahl ohne Quelle“-Gate) · Reproduzierbarkeits-Harness (`make verify`) · Fairness + Grenze | ✅ fertig |
-| 6J–6K | Gemessene Energie pro Token + Idle-Term (`energy_measured_fraction` 0 → 0.29) · OAT-Sensitivitätsanalyse | ✅ fertig |
+| 6J–6K | Modellspezifische Projektschätzungen pro Token + Idle-Term (`energy_measured_fraction` 0 → 0.29) · OAT-Sensitivitätsanalyse | ✅ fertig |
 | 6L–6R | Retrofuturistisches Re-Skin · Ranking → Tiering · physischer Embodied-Schätzer · Literatur-Querprüfung · MoE-Aktivparameter-Energie · dynamisches Regime/Batching · ESG/CSRD-Scope-2-Export | ✅ fertig |
 | 7 | Mehrsprachigkeit i18n (en/zh/de) + UI-Lesbarkeit | ✅ fertig |
 
@@ -102,7 +102,7 @@ make verify 2026-06-14  # Erwartete Ausgabe: PASS
 
 - **Ranking-Daten**: `Quelle: OpenRouter (openrouter.ai/rankings), Stand: {date}`.
 - **CO₂-Intensität des Stromnetzes**: Ember/IEA-Jahresdurchschnittsfaktoren (zeilenweise erfasst). Live-Electricity-Maps-Unterstützung existiert, ist aber für veröffentlichte, reproduzierbare Goldens **deaktiviert** (`grid_live_fraction = 0.0`); siehe `docs/methodology.md` §11a.
-- **Energieverbrauch**: EcoLogits + Hugging Face AI Energy Score. Siehe [`docs/methodology.md`](docs/methodology.md).
+- **Energieverbrauch**: Projektschätzungen, orientiert an EcoLogits und Hugging Face AI Energy Score. Siehe [`docs/methodology.md`](docs/methodology.md).
 
 ## Lizenz
 

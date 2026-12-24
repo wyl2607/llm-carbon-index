@@ -15,7 +15,7 @@
 ```
 total_tokens (OpenRouter rankings-daily)
    └─ × 0.20  ──────────────▶ est_output_tokens          [A2, 80:20 input:output]
-        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; AI Energy Score / EcoLogits]
+        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; 项目估算]
              └─ / 1000 ─────────────────▶ energy_kWh      [Wh→kWh guard]
                   └─ × PUE ──────────────▶ facility_kWh   [A4, default 1.2]
                        └─ × grid_gCO2/kWh ▶ gCO2           [C-GRID-* / Electricity Maps live]
@@ -41,14 +41,14 @@ water_L      = energy_kwh × PUE × (onsite_WUE + offsite_EWIF)         [W-WATER
 
 | ID | What | Value | Source |
 |---|---|---|---|
-| A1 | Model subset (MVP) | OpenRouter top open models w/ AI Energy Score data + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
+| A1 | Model subset (MVP) | OpenRouter top open models with project energy estimates + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
 | A2 | Input:output token ratio | 80:20 → `est_output_tokens = total × 0.20`; input = total − output | OpenRouter usage study (refine) |
 | A3 | DC region per model | one assumed region/provider; closed = `CLOSED_MODEL_ASSUMED` | DC-series |
 | A4 | PUE | **band 1.1 / 1.25 / 1.56** (was flat 1.2) | Uptime Institute 2024 / Google |
 | E-PREFILL | Input-token energy | `α·wh_out`, α = 0.1 / 0.2 / 0.3 | arXiv:2507.11417, 2512.03024 |
 | C-EMBODIED | Embodied carbon | `op × {0.28,0.39,0.54}` (≈22–35 % of total) | BLOOM LCA; arXiv:2508.06524, 2501.15829 |
 | W-WATER | Water (L/kWh) | on-site 0.3/0.9/1.8 + off-site EWIF 2.0/3.14/4.35 | Li et al. arXiv:2304.03271 |
-| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | AI Energy Score v2 + EcoLogits |
+| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | Project bands informed by AI Energy Score + EcoLogits |
 | E-{model} | Per-model Wh/token | e.g. closed Claude-class 0.0025–0.006–0.015 (widest) | per-model entries |
 | C-GRID-* | Annual grid factors (gCO₂/kWh) | us-east 380 (EPA eGRID2022), europe-west 230 (Ember 2024), cn-north 537 (Ember 2023), eu-27 242, default 400 | EPA / Ember |
 
@@ -62,12 +62,14 @@ water_L      = energy_kwh × PUE × (onsite_WUE + offsite_EWIF)         [W-WATER
 
 ### 4a. 估算层级精度（`totals.precision`，methodology v0.3.0）
 
-除不确定性*区间*外，我们还发布每个数字所依据的**输入层级**。每一行已携带 `energy_source`（`ai_energy_score` / `ecologits` → 真实测量；`parameter_class_fallback` → 参数类猜测）和 `grid_source`（`electricity_maps_live` → 实时电网强度；`annual_factor` → 年度平均）。`totals.precision` 将这些标志聚合为四个分数：
+主指标建立在这些项目能耗估算之上；下文的字段名是历史名称，并不意味着能耗经过直接测量。
 
-- **`energy_measured_fraction`** — 建模流量中能耗基于测量（AI Energy Score 或 EcoLogits）的份额，以及其补集 **`energy_class_fallback_fraction`**（参数类回退）。两者之和为 1.0。
+除不确定性*区间*外，我们还发布每个数字所依据的**输入层级**。每一行已携带 `energy_source`（`ai_energy_score` / `ecologits` → 型号级项目估算；`parameter_class_fallback` → 参数类别估算）和 `grid_source`（`electricity_maps_live` → 实时电网强度；`annual_factor` → 年度平均）。`totals.precision` 将这些标志聚合为四个分数：
+
+- **`energy_measured_fraction`** — 历史字段名，表示建模流量中使用型号级项目估算（参考 AI Energy Score 或 EcoLogits）的份额，以及其补集 **`energy_class_fallback_fraction`**（参数类回退）。两者之和为 1.0。
 - **`grid_live_fraction`** — 电网强度来自实时 Electricity Maps 的份额，以及其补集 **`grid_annual_fallback_fraction`**（年度表）。两者之和为 1.0。
 
-这些分数按 `total_tokens` **进行 token 加权**，而非按计数加权，且仅在建模行上计算（排除 `other`/未覆盖聚合）。Token 加权是刻意的：它回答“已发布足迹中有多少 rests on 测量的输入？”，这是读者应该信任的——单个高流量回退模型远比几个微小的已测量模型更重要。还发布了可读 UI 文案的计数伴随项（`models_measured` / `models_total`，`grid_live_models`）。此区块**未引入新的来源数字**；它仅报告每行标志已经蕴含的内容。
+这些分数按 `total_tokens` **进行 token 加权**，而非按计数加权，且仅在建模行上计算（排除 `other`/未覆盖聚合）。Token 加权是刻意的：它展示已发布足迹中有多少建立在型号级估算上、多少建立在参数类别区间上，两者都不是测量——单个高流量回退模型远比几个微小的型号级模型更重要。还发布了可读 UI 文案的计数伴随项（`models_measured` / `models_total`，`grid_live_models`）。此区块**未引入新的来源数字**；它仅报告每行标志已经蕴含的内容。
 
 ### 4b. 来源与可验证性（`sources.yaml` + gate，methodology v0.4.0）
 
@@ -110,7 +112,7 @@ Electricity Maps 免费层级是**非商业的**。本项目的决策：在**非
 
 - `Source: OpenRouter (openrouter.ai/rankings), as of {data_date}` — 存储在 `source_citation` 并在 UI 中显示（L-OR-CITATION）。
 - 电网强度：Electricity Maps（实时）+ Ember / EPA eGRID（年度回退），通过 `grid_source` 每行记录。
-- 能耗：Hugging Face **AI Energy Score** + **EcoLogits**（E-METHOD）。
+- 能耗：本项目估算，参考 Hugging Face **AI Energy Score** 与 **EcoLogits**（E-METHOD）。
 
 ## 11. 复现与验证
 
@@ -131,7 +133,7 @@ Luccioni et al. (2023) 在 BLOOM 全生命周期评估中，首次对一个 176 
 
 Faiz et al. (2023) 提出了 LLMCarbon，这是一个面向稠密与 MoE 架构的端到端运行+隐含投影模型，在针对实测工作负载的验证中达到 ~8 % 误差，隐含份额为 24–35 % [3]。本项目范围更窄——聚焦于推理流与实时公开排名——因此是互补的；两个框架之间的混合交叉验证被确定为未来的机会。
 
-Hugging Face 的 AI Energy Score 提供了一个标准化的、由 CodeCarbon 支持的推理能耗基准 [4]；本项目直接将这些数字作为其 E-series 假设的主要测量锚点消费。EcoLogits 提供了一个独立的 GenAI API 推理估算器，用作 E-METHOD 基线并用于闭源模型覆盖 [5]。CodeCarbon 是支撑上述若干基准的共同本地测量基底 [6]。
+Hugging Face 的 AI Energy Score 提供了一个标准化的、由 CodeCarbon 支持的推理能耗基准 [4]；本项目的 E-series 数值是估算值，无法从该基准发布的数据复现。EcoLogits 提供了一个独立的 GenAI API 推理估算器，用作 E-METHOD 基线并用于闭源模型覆盖 [5]。CodeCarbon 是支撑上述若干基准的共同本地测量基底 [6]。
 
 Jegham et al. (2025) 在真实基础设施条件下对三十多个模型的能耗、水和碳进行了基准测试，并记录长提示工作负载可超过每查询 30+ Wh [7]。他们的发现直接推动了本估算流水线全流程采用的刻意宽泛不确定性区间。
 

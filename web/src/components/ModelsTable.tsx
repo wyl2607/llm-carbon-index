@@ -4,6 +4,7 @@ import { co2Per1kOutputTokens, pickCO2Unit, formatCO2InUnit, pickWaterUnit, form
 import { Search, Download, Eye } from 'lucide-react';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
+import { energySourceLabel } from '../lib/energySource';
 
 type SortKey = 'co2' | 'efficiency' | 'water';
 
@@ -363,7 +364,7 @@ export const ModelsTable: React.FC<Props> = ({ models, lang = 'en', onInspect, i
                         {m.open_or_closed}
                       </span>
                     </td>
-                    <td className="px-4 py-3" title={`${m.energy_source} · ${m.grid_source}`}>
+                    <td className="px-4 py-3" title={`${energySourceLabel(m.energy_source, tt)} · ${m.grid_source}`}>
                       <div className="flex flex-col gap-1 items-start">
                         {tierBadge(isEnergyMeasured ? tt.tierMeasured : tt.tierClassFallback, isEnergyMeasured)}
                         {tierBadge(isGridLive ? tt.tierGridLive : tt.tierGridAnnual, isGridLive)}

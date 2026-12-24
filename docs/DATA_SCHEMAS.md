@@ -61,7 +61,7 @@ The single source of truth for every artifact shape. If a phase needs to change 
     "uncovered_tokens": 0,                       // OpenRouter "other" aggregate not individually modeled
     "modeled_traffic_fraction": 0.0,             // (total_tokens - uncovered) / total_tokens; quantifies scope honesty
     "precision": {                               // Phase 6F: estimation-tier honesty (reports existing energy_source/grid_source flags; no new sourced numbers)
-      "energy_measured_fraction": 0.0,           // token-weighted; measured (ai_energy_score/ecologits) ÷ modeled tokens
+      "energy_measured_fraction": 0.0,           // historical name; token-weighted model-specific project estimates ÷ modeled tokens
       "energy_class_fallback_fraction": 1.0,     // sums to 1.0 with energy_measured_fraction
       "grid_live_fraction": 0.0,                 // token-weighted; (electricity_maps_live | eia_live) ÷ modeled tokens
       "grid_annual_fallback_fraction": 1.0,      // sums to 1.0 with grid_live_fraction
@@ -119,7 +119,7 @@ Rule: identity + assignment only. **No energy numbers here** — those live in �
 models:
   - openrouter_slug: "minimax/minimax-m2.5"
     wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "AI Energy Score v2 (HF); see ASSUMPTIONS.md#E-MINIMAX"
+    source: "Project estimate, not a benchmark measurement; see ASSUMPTIONS.md#E-MINIMAX-M2.5"
 
 parameter_class_fallback:            # used when a model has energy_source: parameter_class_fallback or is UNKNOWN
   - max_active_params_b: 15

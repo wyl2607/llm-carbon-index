@@ -29,7 +29,7 @@
 ```
 OpenRouter rankings ─▶ pipeline (Python) ─▶ data/output/*.json (由 CI 提交) ─▶ web/ (Vite + React, 静态页面)
                                   │
-                      EcoLogits + AI Energy Score   (能耗)
+                      本项目能耗估算（参考 AI Energy Score / EcoLogits）
                       Electricity Maps + 年度回退数据   (电网)
 ```
 
@@ -48,7 +48,7 @@ v1 版本不设实时后端。前端直接读取已提交的 JSON 数据；每�
 | 5 | 方法学文档、CI 与自动化部署 | ✅ 完成 |
 | 6A–6E | 绿电情景 · 市场法 vs 位置法 · 历史趋势/Jevons · 水足迹 (WUE) · 覆盖率自动化 | ✅ 完成 |
 | 6F–6I | 估算分级诚实度 · 溯源账本（“无来源数字”门禁）· 可复现性校验（`make verify`）· 公允性与边界 | ✅ 完成 |
-| 6J–6K | 实测每 token 能耗 + 待机项（`energy_measured_fraction` 0 → 0.29）· OAT 敏感性分析 | ✅ 完成 |
+| 6J–6K | 型号级项目能耗估算 + 待机项（`energy_measured_fraction` 0 → 0.29）· OAT 敏感性分析 | ✅ 完成 |
 | 6L–6R | 复古未来主义皮肤 · 排名 → 分层 · 物理 embodied 估算 · 文献交叉验证 · MoE 活跃参数能耗 · 动态 regime/批处理 · ESG/CSRD Scope-2 导出 | ✅ 完成 |
 | 7 | 多语言 i18n（en/zh/de）与 UI 可读性增强 | ✅ 完成 |
 
@@ -105,7 +105,7 @@ make verify 2026-06-14  # 预期输出：PASS
 
 - **排名数据**: `来源: OpenRouter (openrouter.ai/rankings), 截至 {date}`。
 - **电网碳强度**: EIA 小时级（us-east/PJM，有 EIA_API_KEY 时）+ Ember/IEA 年度回退。实时路径存在；已发布黄金中 `grid_live_fraction = 0.0` 直到带 key 的运行提交（详见 `docs/methodology.md` 第 11a 节）。
-- **能耗数据**: EcoLogits + Hugging Face AI Energy Score。参见 [`docs/methodology.md`](docs/methodology.md)。
+- **能耗数据**: 本项目估算，参考 EcoLogits 与 Hugging Face AI Energy Score。参见 [`docs/methodology.md`](docs/methodology.md)。
 
 ## 许可证
 
