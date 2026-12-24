@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n';
 import { Leaf, Zap, Info } from 'lucide-react';
 import { computeEquivalents, EQUIV_SOURCES, computeClimateScore } from '../lib/equivalences';
 import { useAnimatedNumber } from '../lib/useAnimatedNumber';
-import { nf } from '../lib/format';
+import { nf, formatSignificant } from '../lib/format';
 import {
   getRegimeMultiplierFromSliders,
   promptClassFromValue,
@@ -51,6 +51,7 @@ export const WhatIfSimulator: React.FC<Props> = ({
   const reductionPercent = originalCo2 && originalCo2.mid > 0
     ? ((reductionMid / originalCo2.mid) * 100).toFixed(1)
     : '0';
+  const reductionPctApprox = formatSignificant(parseFloat(reductionPercent) || 0);
 
   // No scenario applied yet (or it produces no reduction): avoid the misleading
   // green "−0" hero and the wall-of-zeros equivalents grid on first load.
@@ -202,20 +203,20 @@ export const WhatIfSimulator: React.FC<Props> = ({
                 <Leaf className="w-3.5 h-3.5" /> {tt.dailyAvoided}
               </div>
               <div className={`font-mono text-[56px] leading-none font-black tracking-[-3.5px] tabular-nums ${hasScenario ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`}>
-                {hasScenario ? `−${nf(animatedReduction)}` : '0'}
+                {hasScenario ? `≈ −${formatSignificant(animatedReduction)}` : '0'}
               </div>
               <div className="text-[var(--accent)]/70 text-sm font-medium mt-1">{tt.kgCO2}</div>
               {/* P6 regime effect note (illustrative; scales base energy hence absolute CO2 for fixed grid) */}
               {regimeEffectiveCo2 && (
                 <div className="mt-2 text-[10px] text-[var(--warning)]/80">
-                  {tt.regimeEffectNote(regimeMult.mid.toFixed(2), nf(regimeEffectiveCo2.mid, { maximumFractionDigits: 0 }))}
+                  {tt.regimeEffectNote(regimeMult.mid.toFixed(2), formatSignificant(regimeEffectiveCo2.mid))}
                 </div>
               )}
 
               {greenShiftPercent > 0 && (
                 <div className="mt-3 text-sm">
                   <span className="px-3 py-px bg-[var(--accent-bg)] text-[var(--accent)] border border-[var(--accent-border)] rounded-full text-xs font-bold">
-                    −{nf(parseFloat(reductionPercent) || 0, { maximumFractionDigits: 1 })}%
+                    ≈ −{reductionPctApprox}%
                   </span>
                 </div>
               )}
@@ -280,8 +281,8 @@ export const WhatIfSimulator: React.FC<Props> = ({
             <div className="text-[13px] leading-relaxed text-[var(--text-secondary)] border-l-2 border-[var(--accent-border)] pl-3">
               {greenShiftPercent > 0 ? (
                 accountingMethod === 'location' 
-                  ? tt.impactNote(reductionPercent)
-                  : tt.impactNoteMarket(reductionPercent)
+                  ? tt.impactNote(reductionPctApprox)
+                  : tt.impactNoteMarket(reductionPctApprox)
               ) : (
                 <span className="text-[var(--text-muted)] italic">{tt.sliderHint}</span>
               )}

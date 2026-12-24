@@ -12,7 +12,7 @@ function mk(slug: string, region: string, ci: number, energyMid: number, ren?: n
     est_output_tokens: 200,
     wh_per_output_token: { low: 0, mid: 0, high: 0 },
     energy_kwh: { low: energyMid * 0.5, mid: energyMid, high: energyMid * 2 },
-    energy_source: 'ecologits',
+    energy_source: 'parameter_class_fallback',
     region,
     carbon_intensity_gco2_kwh: ci,
     grid_source: 'annual_factor',

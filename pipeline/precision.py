@@ -11,8 +11,9 @@ fabrication risk (CLAUDE.md scope statement reinforced, not weakened).
 `other`/uncovered aggregate). Each axis sums to 1.0 (± float tolerance).
 
 Published field names (`energy_measured_fraction`, `models_measured`) and the tier
-value "measured" are historical names kept for compatibility: they mean a
-model-specific project estimate, not a measurement.
+value "measured" are historical field names, but now only energy_source ==
+"ml_energy" (an ML.ENERGY benchmark measurement converted to IT energy) counts as
+measured. Parameter-class fallback bands are estimates, not measurements.
 
 L2 (live-grid honesty): grid_live_fraction (and grid_live_models) will be >0 only
 for runs where carbon_intensity actually returned a live source ("electricity_maps_live"
@@ -27,9 +28,9 @@ from collections.abc import Iterable
 
 from pipeline.types import ModelEstimate
 
-# energy_source values that mean a model-specific project estimate vs a parameter-class band.
-# (DATA_SCHEMAS §1: energy_source ∈ ai_energy_score | ecologits | parameter_class_fallback)
-_MEASURED_ENERGY_SOURCES = ("ai_energy_score", "ecologits")
+# energy_source values that mean a benchmark measurement vs a class estimate.
+# (DATA_SCHEMAS §1: energy_source ∈ ml_energy | parameter_class_fallback)
+_MEASURED_ENERGY_SOURCES = ("ml_energy",)
 # grid_source values (DATA_SCHEMAS §1)
 _LIVE_GRID_SOURCES = ("electricity_maps_live", "eia_live")  # | annual_factor
 
@@ -37,8 +38,8 @@ _LIVE_GRID_SOURCES = ("electricity_maps_live", "eia_live")  # | annual_factor
 def energy_tier(model: ModelEstimate) -> str:
     """Map a model's energy_source to its precision tier.
 
-    Returns the historical published value "measured" for ai_energy_score / ecologits
-    (meaning a model-specific project estimate, not a measurement), else "class_fallback".
+    Returns the historical published value "measured" only for ml_energy (a
+    benchmark measurement), else "class_fallback".
     """
     if model.get("energy_source") in _MEASURED_ENERGY_SOURCES:
         return "measured"
@@ -60,7 +61,7 @@ def precision_fractions(models: Iterable[ModelEstimate]) -> dict:
     """Token-weighted precision fractions over the modeled records.
 
     Weighted by `total_tokens` (not model count) so the figure reflects how much
-    of the *published traffic* rests on model-specific project estimates vs parameter-class
+    of the *published traffic* rests on benchmark-measured energy vs parameter-class
     bands. Each axis
     sums to 1.0. When there are no modeled tokens, the honest default is the
     all-fallback state (model-specific/live = 0.0).

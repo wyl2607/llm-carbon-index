@@ -19,7 +19,7 @@ Die in diesem Projekt generierten Daten sind vollständig quelloffen und für di
 
 - **Daten-Download**: Täglich aktualisierte JSON-Daten finden Sie unter [`data/output/latest.json`](https://raw.githubusercontent.com/wyl2607/llm-carbon-index/main/data/output/latest.json).
 - **ESG- / CSRD-Export**: [`data/output/esg_export.json`](https://raw.githubusercontent.com/wyl2607/llm-carbon-index/main/data/output/esg_export.json) bildet standort- und marktbasierte Summen auf das GHG-Protocol-Scope-2-Dual-Reporting + eine ESRS-E1-Position ab, mit eingebettetem Scope-/Unsicherheitshinweis. Ein JSON/CSV-Download ist auch in der Web-UI verfügbar.
-- **Methodik**: Konsultieren Sie unser detailliertes [Methodik- und Unsicherheitsrahmenwerk](docs/methodology.md) (derzeit auf Englisch), das die Gleichungen, Datenquellen (z. B. EcoLogits, AI Energy Score, Electricity Maps) und Sensitivitätsanalysen erklärt.
+- **Methodik**: Konsultieren Sie unser detailliertes [Methodik- und Unsicherheitsrahmenwerk](docs/methodology.md) (derzeit auf Englisch), das die Gleichungen, Datenquellen (z. B. den ML.ENERGY-Benchmark, Electricity Maps) und Sensitivitätsanalysen erklärt.
 
 ## Architektur (festgelegt)
 
@@ -28,7 +28,7 @@ Statisch zuerst, kein Server zum Betreuen (gemäß [`PLAN.md`](PLAN.md)):
 ```
 OpenRouter rankings ─▶ pipeline (Python) ─▶ data/output/*.json (committed by CI) ─▶ web/ (Vite + React, static)
                                   │
-                      Projektschätzungen (orientiert an AI Energy Score / EcoLogits)
+                      Energie pro Output-Token aus dem ML.ENERGY-Benchmark + Gesamtparameterklassen
                       Electricity Maps + jährliche Fallbacks   (Stromnetz)
 ```
 
@@ -36,7 +36,7 @@ Kein Live-Backend für v1. Das Frontend liest committetes JSON; ein täglicher G
 
 ## Status
 
-Streng phasenweise gebaut ([`PLAN.md`](PLAN.md)); das maßgebliche Phasen-Register mit Commit-Hashes liegt in [`specs/INDEX.md`](specs/INDEX.md), das vollständige versionierte Protokoll im [CHANGELOG_de.md](CHANGELOG_de.md). Aktuelle Methodik-Version **0.8.0**; `main` ist grün (ruff · 186 pytest · `make verify` byte-identische Reproduktion aller 76 veröffentlichten Tage · Web `tsc`+build · 57 vitest) und deployt. Alle künftigen Updates erfordern die gleichzeitige Aktualisierung der englischen, chinesischen und deutschen Dokumentation.
+Streng phasenweise gebaut ([`PLAN.md`](PLAN.md)); das maßgebliche Phasen-Register mit Commit-Hashes liegt in [`specs/INDEX.md`](specs/INDEX.md), das vollständige versionierte Protokoll im [CHANGELOG_de.md](CHANGELOG_de.md). Aktuelle Methodik-Version **0.11.0**; `main` ist grün (ruff · pytest · `make verify` byte-identische Reproduktion aller veröffentlichten Tage · Web `tsc`+build · vitest) und deployt. Alle künftigen Updates erfordern die gleichzeitige Aktualisierung der englischen, chinesischen und deutschen Dokumentation.
 
 | Phase | Umfang | Status |
 |---|---|---|
@@ -47,8 +47,8 @@ Streng phasenweise gebaut ([`PLAN.md`](PLAN.md)); das maßgebliche Phasen-Regist
 | 5 | Methodik-Dokument + CI + Deployment | ✅ fertig |
 | 6A–6E | Ökostrom-Szenarien · markt- vs. standortbasiert · Verlauf/Jevons · Wasser-Fußabdruck (WUE) · Abdeckungs-Automatisierung | ✅ fertig |
 | 6F–6I | Schätzungs-Ehrlichkeit · Provenienz-Register („keine Zahl ohne Quelle“-Gate) · Reproduzierbarkeits-Harness (`make verify`) · Fairness + Grenze | ✅ fertig |
-| 6J–6K | Modellspezifische Projektschätzungen pro Token + Idle-Term (`energy_measured_fraction` 0 → 0.29) · OAT-Sensitivitätsanalyse | ✅ fertig |
-| 6L–6R | Retrofuturistisches Re-Skin · Ranking → Tiering · physischer Embodied-Schätzer · Literatur-Querprüfung · MoE-Aktivparameter-Energie · dynamisches Regime/Batching · ESG/CSRD-Scope-2-Export | ✅ fertig |
+| 6J–6K | Modellspezifische Projektschätzungen pro Token + Idle-Term (in 0.11.0 durch die ML.ENERGY-Benchmark-Basis abgelöst) · OAT-Sensitivitätsanalyse | ✅ fertig |
+| 6L–6R | Retrofuturistisches Re-Skin · Ranking → Tiering · physischer Embodied-Schätzer · Literatur-Querprüfung · MoE-Aktivparameter-Energie (in 0.11.0 durch Gesamtparameterklassen abgelöst) · dynamisches Regime/Batching · ESG/CSRD-Scope-2-Export | ✅ fertig |
 | 7 | Mehrsprachigkeit i18n (en/zh/de) + UI-Lesbarkeit | ✅ fertig |
 
 ## Repository-Struktur
@@ -63,7 +63,8 @@ llm-carbon-index/
 │   ├── crosswalk/model_crosswalk.yaml            #   OpenRouter-Slug → Energiequelle + Annahmen
 │   ├── assumptions/                              #   Closed-Modelle, Embodied-Hardware, Hersteller-Claims, Regime-Sets
 │   ├── grid/annual_factors.yaml                  #   jährliche gCO₂/kWh-Fallbacks (Ember/IEA, zitiert)
-│   ├── energy/intensity.yaml                     #   Energieintensität pro Token (zitiert)
+│   ├── energy/evidence.yaml                      #   handgepflegte abgeleitete ML.ENERGY-Werte + gepinnte Quellen
+│   ├── energy/intensity.yaml                     #   generierte Intensität pro Token (python -m pipeline.energy_evidence --write)
 │   ├── provenance/sources.yaml                   #   Quellenregister — jede Zahl muss hier auflösbar sein (6G-Gate)
 │   ├── validation/literature_anchors.yaml        #   externe Wh/Query-Anker zur Querprüfung
 │   ├── raw/snapshots/<date>/                      #   eingefrorene Tageseingaben für reproduzierbares Replay (6H)
@@ -78,7 +79,7 @@ llm-carbon-index/
 │   ├── provenance.py · snapshot.py · manifest.py · verify.py   # Provenienz + Reproduzierbarkeit (6G/6H)
 │   ├── validate_literature.py · output.py · run.py            # Querprüfung, Assemblierung, täglicher Einstieg
 │   └── README.md                                              # Modul-Karte
-├── tests/                                        # 149 Tests — vollständige CO₂-Kette + Einheiten-Wächter
+├── tests/                                        # vollständige CO₂-Kette + Einheiten-Wächter
 ├── web/                                          # Vite + React statisches Dashboard (liest data/output/*.json)
 │   └── src/{components,lib,theme}                 # 6L retrofuturistisches Theme; dreisprachiges i18n (en/zh/de)
 ├── docs/                                         # methodology · DATA_SCHEMAS · ASSUMPTIONS · BOUNDARY · FAIRNESS (je ×3 Sprachen)
@@ -102,7 +103,7 @@ make verify 2026-06-14  # Erwartete Ausgabe: PASS
 
 - **Ranking-Daten**: `Quelle: OpenRouter (openrouter.ai/rankings), Stand: {date}`.
 - **CO₂-Intensität des Stromnetzes**: Ember/IEA-Jahresdurchschnittsfaktoren (zeilenweise erfasst). Live-Electricity-Maps-Unterstützung existiert, ist aber für veröffentlichte, reproduzierbare Goldens **deaktiviert** (`grid_live_fraction = 0.0`); siehe `docs/methodology.md` §11a.
-- **Energieverbrauch**: Projektschätzungen, orientiert an EcoLogits und Hugging Face AI Energy Score. Siehe [`docs/methodology.md`](docs/methodology.md).
+- **Energieverbrauch**: ML.ENERGY-Benchmark-Werte pro Output-Token plus Bänder nach Gesamtparameterklassen (Methodik 0.11.0), einschließlich des Google-Server-Overhead-Faktors, vor PUE. Siehe [`docs/methodology.md`](docs/methodology.md).
 
 ## Lizenz
 

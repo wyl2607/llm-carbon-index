@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import type { Model } from '../types';
 import { useI18n, type Lang } from '../lib/i18n';
 import { energySourceLabel } from '../lib/energySource';
+import { flagLabel } from '../lib/flagLabel';
 import { formatCO2Range, formatWaterRange, co2Per1kOutputTokens, formatCO2Per1kG } from '../lib/format';
 import { X } from 'lucide-react';
 
@@ -87,7 +88,7 @@ export const ModelDetailModal: React.FC<Props & {lang?: Lang}> = ({ model, onClo
             <div className="uppercase text-xs tracking-widest text-[var(--accent)] mb-1">{tt.modalFlags}</div>
             <div className="flex flex-wrap gap-1">
               {model.flags.map(f => (
-                <span key={f} className="badge">{f}</span>
+                <span key={f} className="badge">{flagLabel(f, tt)}</span>
               ))}
             </div>
             <p className="text-[11px] text-[var(--text-muted)] mt-2">{tt.modalFallbackNote}</p>

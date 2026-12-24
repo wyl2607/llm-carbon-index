@@ -3,7 +3,6 @@ import { DefaultChoicesNote } from '../components/DefaultChoicesNote';
 import { useI18n } from '../lib/i18n';
 import { ExternalLink, ShieldAlert } from 'lucide-react';
 import { EnergyBasisNote } from '../components/EnergyBasisNote';
-import { PROJECT_ESTIMATE_SOURCE_IDS } from '../lib/projectEstimateSourceIds';
 
 export default function Methodology() {
   const { data, lang, sensData } = usePageData();
@@ -42,12 +41,12 @@ export default function Methodology() {
         <h2 className="font-bold">{tt.methChainTitle}</h2>
         <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{tt.methChainBody}</p>
         <div className="font-mono text-xs bg-[var(--bg-elev)] border border-[var(--border)] rounded-xl p-4 text-[var(--text-secondary)] overflow-x-auto">
-          tokens → Wh (project energy estimates) × PUE → kWh × gCO₂/kWh ÷ 1000 → kg CO₂ {'{low, mid, high}'}
+          {tt.methChainFormula}
         </div>
         <p className="text-xs text-[var(--text-muted)] leading-relaxed">{tt.methUncertaintyBody}</p>
       </section>
 
-      <EnergyBasisNote lang={lang} />
+      <EnergyBasisNote lang={lang} totals={data.totals} />
 
       {/* Assumptions */}
       <section className="card p-6">
@@ -88,7 +87,7 @@ export default function Methodology() {
                       <a href={s.url} target="_blank" rel="noreferrer" className="text-[var(--accent)] hover:underline inline-flex items-center gap-1">
                         {s.title} <ExternalLink size={12} />
                       </a>
-                      {PROJECT_ESTIMATE_SOURCE_IDS.has(s.id) && <div className="text-[11px] text-[var(--text-muted)]">{tt.energySourceProjectEstimate}</div>}
+                      {s.id.startsWith('E-CLASS-T-') && <div className="text-[11px] text-[var(--text-muted)]">{tt.energySourceParameterClassNotMeasurement}</div>}
                       <div className="text-[11px] text-[var(--text-muted)] font-mono">{s.id}</div>
                     </td>
                     <td className="px-4 py-3 text-[var(--text-secondary)]">{s.publisher}</td>

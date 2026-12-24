@@ -30,6 +30,63 @@ export function nf(value: number, opts?: Intl.NumberFormatOptions): string {
   return value.toLocaleString(displayLocale, opts);
 }
 
+export function formatSignificant(value: number, digits = 2): string {
+  return nf(value, { maximumSignificantDigits: digits });
+}
+
+/**
+ * Format a token-weighted measured share for badges/banners. Small non-zero
+ * shares must not round down to a misleading "0%".
+ */
+export function formatMeasuredShare(fraction: number): string {
+  const pct = fraction * 100;
+  if (pct > 0 && pct < 1) return '<1%';
+  return `${nf(pct, { maximumFractionDigits: 0 })}%`;
+}
+
+export interface SignificantRangeParts {
+  low: string;
+  high: string;
+  range: string;
+  mid: string;
+  unit: string;
+}
+
+function significantRangeParts(
+  r: Range,
+  unitThreshold: number,
+  largeUnit: string,
+  smallUnit: string,
+  endpointDigits: number,
+  midDigits: number,
+): SignificantRangeParts {
+  const useLarge = r.mid >= unitThreshold;
+  const scale = useLarge ? unitThreshold : 1;
+  const unit = useLarge ? largeUnit : smallUnit;
+  const low = formatSignificant(r.low / scale, endpointDigits);
+  const high = formatSignificant(r.high / scale, endpointDigits);
+  const mid = formatSignificant(r.mid / scale, midDigits);
+  return { low, high, range: `${low} – ${high}`, mid, unit };
+}
+
+/** CO₂ range endpoints at most 3 sig. digits, middle at most 2. */
+export function formatCO2RangeSignificant(
+  r: Range,
+  endpointDigits = 3,
+  midDigits = 2,
+): SignificantRangeParts {
+  return significantRangeParts(r, 1000, 't', 'kg', endpointDigits, midDigits);
+}
+
+/** Water range endpoints at most 3 sig. digits, middle at most 2. */
+export function formatWaterRangeSignificant(
+  r: Range,
+  endpointDigits = 3,
+  midDigits = 2,
+): SignificantRangeParts {
+  return significantRangeParts(r, 1000, 'kL', 'L', endpointDigits, midDigits);
+}
+
 export function formatTokens(n: number): string {
   if (n >= 1e12) return nf(n / 1e12, { maximumFractionDigits: 1 }) + ' T';
   if (n >= 1e9) return nf(n / 1e9, { maximumFractionDigits: 1 }) + ' B';

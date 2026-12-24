@@ -4,7 +4,7 @@ import { buildRecommendations } from '../lib/recommend';
 import { greenGrade } from '../lib/rankings';
 import { GreenGradeBadge } from '../components/GreenGradeBadge';
 import { shiftedCo2Kg } from '../lib/scenario';
-import { formatCO2Per1kGShort, nf } from '../lib/format';
+import { formatCO2Per1kGShort, formatSignificant, nf } from '../lib/format';
 import { ArrowRight, Lightbulb, Zap } from 'lucide-react';
 
 export default function Recommendations() {
@@ -44,7 +44,7 @@ export default function Recommendations() {
           <div>
             <div className="font-bold mb-0.5">{tt.recLever2Title}</div>
             <p className="text-sm text-[var(--text-secondary)]">
-              {tt.recLever2Body(nf(gridSavedPct, { maximumFractionDigits: 0 }))}
+              {tt.recLever2Body(formatSignificant(gridSavedPct))}
             </p>
           </div>
         </div>

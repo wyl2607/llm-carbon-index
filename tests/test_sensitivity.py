@@ -240,9 +240,9 @@ def test_monotonicity_multi_model_grid_intensity():
 
 _INTENSITY_TABLE = {
     "parameter_class_fallback": [
-        {"source_id": "E-CLASS-SMALL", "wh_per_output_token": {"low": 0.0005, "mid": 0.0012, "high": 0.0025}},
-        {"source_id": "E-CLASS-GAP", "wh_per_output_token": {"low": 0.0005, "mid": 0.00245, "high": 0.012}},
-        {"source_id": "E-CLASS-LARGE", "wh_per_output_token": {"low": 0.002, "mid": 0.005, "high": 0.012}},
+        {"source_id": "E-CLASS-T-SMALL", "wh_per_output_token": {"low": 0.0001, "mid": 0.0002, "high": 0.0003}},
+        {"source_id": "E-CLASS-T-MID", "wh_per_output_token": {"low": 0.0004, "mid": 0.0005, "high": 0.0006}},
+        {"source_id": "E-CLASS-T-LARGE", "wh_per_output_token": {"low": 0.0007, "mid": 0.0010, "high": 0.0015}},
     ]
 }
 
@@ -250,8 +250,10 @@ _INTENSITY_TABLE = {
 def _choice_model(slug: str, co2_mid: float, **extra: object) -> dict:
     m = {
         "slug": slug,
+        "total_tokens": 1_000_000_000,
         "co2_kg": {"low": co2_mid * 0.5, "mid": co2_mid, "high": co2_mid * 2.0},
-        "energy_source_id": "E-CLASS-LARGE",
+        "energy_source_id": "E-CLASS-T-LARGE",
+        "wh_per_output_token": {"low": 0.0007, "mid": 0.0010, "high": 0.0015},
         "flags": [],
     }
     m.update(extra)
@@ -260,7 +262,7 @@ def _choice_model(slug: str, co2_mid: float, **extra: object) -> dict:
 
 def test_default_choice_sensitivity_hand_computed_mixed_models():
     models = [
-        _choice_model("gap", 100.0, energy_source_id="E-CLASS-GAP"),
+        _choice_model("unknown", 100.0, flags=["UNKNOWN_SIZE_ASSUMED_LARGE"]),
         _choice_model(
             "unmapped", 50.0,
             flags=["UNMAPPED_SLUG"],
@@ -270,26 +272,26 @@ def test_default_choice_sensitivity_hand_computed_mixed_models():
         _choice_model("ordinary", 50.0, carbon_intensity_gco2_kwh=300.0),
     ]
     choices = default_choice_sensitivity(models, _INTENSITY_TABLE)
-    assert [c["id"] for c in choices] == ["energy_band_gap", "unmapped_grid"]
+    assert [c["id"] for c in choices] == ["energy_unknown_size", "unmapped_grid"]
 
-    gap, grid = choices
-    # baseline = 200; gap row carries 100 (50 %), unmapped carries 50 (25 %)
-    assert gap["source_id"] == "E-CLASS-GAP"
-    assert gap["unit"] == "Wh/output token"
-    assert gap["default_value"] == pytest.approx(0.00245)
-    assert gap["models"] == 1
-    assert gap["co2_mid_share"] == pytest.approx(0.5)
-    small, large = gap["alternatives"]
-    # SMALL: gap row 100 * 0.0012/0.00245 = 48.9796 -> total 148.9796 -> 149.0
-    assert small["label"] == "E-CLASS-SMALL"
-    assert small["value"] == pytest.approx(0.0012)
-    assert small["total_co2_kg_mid"] == pytest.approx(149.0)
-    assert small["swing_pct"] == pytest.approx(-25.5)
-    # LARGE: gap row 100 * 0.005/0.00245 = 204.0816 -> total 304.0816 -> 304.0
-    assert large["label"] == "E-CLASS-LARGE"
-    assert large["value"] == pytest.approx(0.005)
-    assert large["total_co2_kg_mid"] == pytest.approx(304.0)
-    assert large["swing_pct"] == pytest.approx(52.0)
+    unknown, grid = choices
+    # baseline = 200; unknown row carries 100 (50 %), unmapped carries 50 (25 %)
+    assert unknown["source_id"] == "E-CLASS-T-LARGE"
+    assert unknown["unit"] == "Wh/output token"
+    assert unknown["default_value"] == pytest.approx(0.0010)
+    assert unknown["models"] == 1
+    assert unknown["co2_mid_share"] == pytest.approx(0.5)
+    small, mid = unknown["alternatives"]
+    # SMALL: 100 * 0.0002/0.0010 = 20 -> total 120 -> -40.0 %
+    assert small["label"] == "E-CLASS-T-SMALL"
+    assert small["value"] == pytest.approx(0.0002)
+    assert small["total_co2_kg_mid"] == pytest.approx(120.0)
+    assert small["swing_pct"] == pytest.approx(-40.0)
+    # MID: 100 * 0.0005/0.0010 = 50 -> total 150 -> -25.0 %
+    assert mid["label"] == "E-CLASS-T-MID"
+    assert mid["value"] == pytest.approx(0.0005)
+    assert mid["total_co2_kg_mid"] == pytest.approx(150.0)
+    assert mid["swing_pct"] == pytest.approx(-25.0)
 
     assert grid["source_id"] == "C-GRID-UNMAPPED-ANNUAL"
     assert grid["unit"] == "gCO2/kWh"
@@ -318,13 +320,19 @@ def test_default_choice_sensitivity_empty_input_is_empty():
     assert default_choice_sensitivity([], _INTENSITY_TABLE) == []
 
 
+def test_default_choice_sensitivity_missing_wh_raises():
+    models = [_choice_model("broken", 50.0, wh_per_output_token={"low": 0.1, "mid": 0.2})]
+    with pytest.raises(ValueError):
+        oat_sensitivity(models)
+
+
 def test_write_sensitivity_json_includes_headline_and_default_choices(tmp_path, monkeypatch):
     monkeypatch.setattr(cfg, "SENSITIVITY_PATH", tmp_path / "sensitivity.json")
     doc = {
         "data_date": "2026-12-21",
         "totals": {"co2_kg": {"low": 50.0, "mid": 200.0, "high": 400.0}},
         "models": [
-            _choice_model("gap", 100.0, energy_source_id="E-CLASS-GAP"),
+            _choice_model("unknown", 100.0, flags=["UNKNOWN_SIZE_ASSUMED_LARGE"]),
             _choice_model(
                 "unmapped", 50.0,
                 flags=["UNMAPPED_SLUG"],
@@ -341,7 +349,7 @@ def test_write_sensitivity_json_includes_headline_and_default_choices(tmp_path, 
         "headline_co2_kg_mid", "default_choices",
     ]
     assert out["headline_co2_kg_mid"] == pytest.approx(200.0)
-    assert [c["id"] for c in out["default_choices"]] == ["energy_band_gap", "unmapped_grid"]
+    assert [c["id"] for c in out["default_choices"]] == ["energy_unknown_size", "unmapped_grid"]
 
 
 def test_committed_sensitivity_swings_consistent_with_headline():

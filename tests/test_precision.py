@@ -27,8 +27,7 @@ def _model(slug: str, tokens: int, energy_source: str, grid_source: str) -> dict
 
 
 def test_energy_tier_mapping():
-    assert energy_tier(_model("a", 1, "ai_energy_score", "annual_factor")) == "measured"
-    assert energy_tier(_model("b", 1, "ecologits", "annual_factor")) == "measured"
+    assert energy_tier(_model("a", 1, "ml_energy", "annual_factor")) == "measured"
     assert (
         energy_tier(_model("c", 1, "parameter_class_fallback", "annual_factor"))
         == "class_fallback"
@@ -36,15 +35,15 @@ def test_energy_tier_mapping():
 
 
 def test_grid_tier_mapping():
-    assert grid_tier(_model("a", 1, "ecologits", "electricity_maps_live")) == "live"
-    assert grid_tier(_model("b", 1, "ecologits", "annual_factor")) == "annual_fallback"
+    assert grid_tier(_model("a", 1, "ml_energy", "electricity_maps_live")) == "live"
+    assert grid_tier(_model("b", 1, "ml_energy", "annual_factor")) == "annual_fallback"
 
     # Unmapped / assumed locations cannot count as live
-    m = _model("c", 1, "ecologits", "electricity_maps_live")
+    m = _model("c", 1, "ml_energy", "electricity_maps_live")
     m["flags"] = ["UNMAPPED_SLUG"]
     assert grid_tier(m) == "annual_fallback"
 
-    m2 = _model("d", 1, "ecologits", "eia_live")
+    m2 = _model("d", 1, "ml_energy", "eia_live")
     m2["flags"] = ["ASSUMED_REGION"]
     assert grid_tier(m2) == "annual_fallback"
 
@@ -52,13 +51,13 @@ def test_grid_tier_mapping():
 def test_mixed_fixture_is_token_weighted():
     """Hand-built day with mixed sources yields the expected token-weighted fractions.
 
-    Energy measured = ai_energy_score + ecologits tokens = 60 + 10 = 70 of 100.
+    Energy measured = ml_energy tokens = 60 + 10 = 70 of 100.
     Grid live = electricity_maps_live tokens = 60 of 100.
     Token-weighted, NOT count-weighted (2 of 3 models measured would be 0.667).
     """
     models = [
-        _model("big-measured", 60, "ai_energy_score", "electricity_maps_live"),
-        _model("small-measured", 10, "ecologits", "annual_factor"),
+        _model("big-measured", 60, "ml_energy", "electricity_maps_live"),
+        _model("small-measured", 10, "ml_energy", "annual_factor"),
         _model("fallback", 30, "parameter_class_fallback", "annual_factor"),
     ]
     f = precision_fractions(models)
@@ -70,9 +69,9 @@ def test_mixed_fixture_is_token_weighted():
 
 def test_axis_guard_each_axis_sums_to_one_and_in_range():
     models = [
-        _model("a", 7, "ai_energy_score", "electricity_maps_live"),
+        _model("a", 7, "ml_energy", "electricity_maps_live"),
         _model("b", 13, "parameter_class_fallback", "annual_factor"),
-        _model("c", 5, "ecologits", "annual_factor"),
+        _model("c", 5, "ml_energy", "annual_factor"),
     ]
     f = precision_fractions(models)
     assert f["energy_measured_fraction"] + f["energy_class_fallback_fraction"] == pytest.approx(1.0)

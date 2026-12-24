@@ -13,7 +13,7 @@ function mk(slug: string, co2Mid: number, outTokens: number, extra: Partial<Mode
     est_output_tokens: outTokens,
     wh_per_output_token: { low: 0, mid: 0, high: 0 },
     energy_kwh: { low: 0, mid: 0, high: 0 },
-    energy_source: 'ecologits',
+    energy_source: 'parameter_class_fallback',
     region: 'us-east',
     carbon_intensity_gco2_kwh: 400,
     grid_source: 'annual_factor',

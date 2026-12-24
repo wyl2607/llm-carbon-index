@@ -19,8 +19,7 @@ from __future__ import annotations
 
 import copy
 
-AI_ENERGY = "ai_energy_score"
-FALLBACK_ENERGY = "parameter_class_fallback"
+MEASURED_ENERGY = "ml_energy"
 
 # Methodology string (not a model fact): describes what the headline number isolates.
 FLEET_BASIS = (
@@ -34,13 +33,17 @@ def _intensity_mid(model: dict) -> float:
 
 
 def _is_eligible(model: dict) -> bool:
-    """Eligible to DEFINE the frontier: model-specific project energy estimate AND a
+    """Eligible to DEFINE the frontier: benchmark-measured energy (ml_energy) AND a
     published capability score.
 
     Fallback-energy and no-capability models are still plotted + gap-computed
-    elsewhere, but the frontier is only as trustworthy as its inputs.
+    elsewhere, but the frontier is only as trustworthy as its inputs. With zero
+    eligible models the frontier is empty (no crash).
     """
-    return model.get("energy_source") == AI_ENERGY and model.get("capability_index") is not None
+    return (
+        model.get("energy_source") == MEASURED_ENERGY
+        and model.get("capability_index") is not None
+    )
 
 
 def compute_frontier(models: list[dict]) -> set[str]:
@@ -151,9 +154,9 @@ def annotate_models(models: list[dict]) -> list[dict]:
                     gap = None
                     _append_flag(flags, "NO_FRONTIER_REFERENCE")
 
-        if m.get("energy_source") == FALLBACK_ENERGY:
+        if m.get("energy_source") != MEASURED_ENERGY:
             # Gap (if any) is computed against the high-confidence frontier, but the
-            # input energy is estimated -> low confidence, excluded from the headline.
+            # input energy is a class estimate -> low confidence, excluded from headline.
             _append_flag(flags, "LOW_CONFIDENCE_GAP")
 
         if gap is None:
@@ -180,10 +183,10 @@ def compute_fleet_rightsizing(
     """Traffic-weighted fleet roll-up of avoidable operational CO2 (spec §5).
 
     Sums avoidable_co2_kg over models with a defined gap that are NOT themselves on
-    the frontier. High-confidence (ai_energy_score) models only by default;
-    low-confidence (fallback-energy) models are excluded from the headline unless
+    the frontier. High-confidence (ml_energy) models only by default;
+    low-confidence (class-fallback) models are excluded from the headline unless
     include_low_confidence=True. avoidable_pct_of_total uses total co2_kg over ALL
-    models as the denominator.
+    models as the denominator. Zero eligible models yields zero avoidable totals.
     """
     annotated = annotate_models(models)
     frontier = compute_frontier(models)
@@ -196,7 +199,7 @@ def compute_fleet_rightsizing(
         gap = m["rightsizing_gap_pct"]
         if gap is None or m["slug"] in frontier:
             continue
-        high_confidence = m.get("energy_source") == AI_ENERGY
+        high_confidence = m.get("energy_source") == MEASURED_ENERGY
         if high_confidence or include_low_confidence:
             av = m["avoidable_co2_kg"]
             for x in ("low", "mid", "high"):

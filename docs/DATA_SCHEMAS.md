@@ -7,7 +7,7 @@ The single source of truth for every artifact shape. If a phase needs to change 
 - A **Range** is always `{"low": number, "mid": number, "high": number}` with `low ≤ mid ≤ high`.
 - Token counts are integers. Energy in **kWh**. Carbon intensity in **gCO₂eq/kWh**. Emissions in **kg CO₂eq**.
 - `origin` ∈ `{ "CN", "US", "EU", "OTHER" }`. `open_or_closed` ∈ `{ "open", "closed" }`.
-- `flags` vocabulary: `UNKNOWN_MODEL`, `FALLBACK_ENERGY_CLASS`, `FALLBACK_GRID_ANNUAL`, `CLOSED_MODEL_ASSUMED`. (`ILLUSTRATIVE_SAMPLE` may appear in scratch/dev only — **never** in a published artifact.)
+- `flags` vocabulary: `UNKNOWN_MODEL`, `FALLBACK_ENERGY_CLASS`, `FALLBACK_GRID_ANNUAL`, `CLOSED_MODEL_ASSUMED`, `UNMAPPED_SLUG`, `ASSUMED_REGION`, `MARKET_RESIDUAL_FLOOR`, `UNKNOWN_SIZE_ASSUMED_LARGE` (undisclosed model size assumed to be the largest total-parameter class, E-CLASS-T-LARGE), `ON_FRONTIER`, `FALLBACK_CAPABILITY`, `LOW_CONFIDENCE_GAP`, `NO_FRONTIER_REFERENCE`. Removed in 0.11.0: `FALLBACK_ENERGY_BAND_GAP` and `IDLE_INCLUDED`. (`ILLUSTRATIVE_SAMPLE` may appear in scratch/dev only — **never** in a published artifact.)
 
 ---
 
@@ -15,7 +15,7 @@ The single source of truth for every artifact shape. If a phase needs to change 
 
 ```jsonc
 {
-  "methodology_version": "0.1.0",
+  "methodology_version": "0.11.0",
   "generated_at": "2026-06-15T00:00:00Z",      // volatile; excluded from golden-file tests
   "data_date": "2026-06-14",                    // the OpenRouter day this reflects
   "source_citation": "Source: OpenRouter (openrouter.ai/rankings), as of 2026-06-14",
@@ -32,27 +32,27 @@ The single source of truth for every artifact shape. If a phase needs to change 
   ],
   "models": [
     {
-      "slug": "minimax/minimax-m2.5",
-      "display_name": "MiniMax M2.5",
+      "slug": "vendor/model-x",
+      "display_name": "Example Model",
       "origin": "CN",
       "open_or_closed": "open",
-      "total_tokens": 4550000000000,            // prompt + completion, as reported by OpenRouter
-      "est_output_tokens": 910000000000,        // derived via input_output_ratio
-      "wh_per_output_token": { "low": 0.0008, "mid": 0.0015, "high": 0.003 },
-      "energy_kwh": { "low": 728, "mid": 1365, "high": 2730 },
-      "energy_source": "ai_energy_score",       // ai_energy_score | ecologits | parameter_class_fallback
-      "energy_source_id": "E-MINIMAX-M2.5",     // Phase 6G: provenance key of this energy figure -> sources.yaml
+      "total_tokens": 0,                        // prompt + completion, as reported by OpenRouter
+      "est_output_tokens": 0,                   // derived via input_output_ratio
+      "wh_per_output_token": { "low": 0.0000953, "mid": 0.000571, "high": 0.0150 },  // illustrative E-CLASS-T-LARGE whole-server IT band (includes server overhead factor, before PUE)
+      "energy_kwh": { "low": 0, "mid": 0, "high": 0 },  // after prefill, before PUE (server overhead is already in wh_per_output_token)
+      "energy_source": "parameter_class_fallback",  // ml_energy | parameter_class_fallback
+      "energy_source_id": "E-CLASS-T-LARGE",    // provenance key of this energy figure -> sources.yaml
       "region": "us-east",
       "carbon_intensity_gco2_kwh": 380,
       "grid_source": "eia_live",   // electricity_maps_live | eia_live | annual_factor
-      "grid_source_id": "GRID-EM-LIVE",         // Phase 6G: provenance key of this grid figure -> sources.yaml
+      "grid_source_id": "GRID-EM-LIVE",         // provenance key of this grid figure -> sources.yaml
       "pue": 1.25,                              // representative scalar (mid of A4 band)
-      "co2_kg": { "low": 332, "mid": 622, "high": 1245 },          // operational, location-based
-      "co2_kg_embodied": { "low": 93, "mid": 243, "high": 672 },   // C-EMBODIED (amortised manufacturing)
-      "co2_kg_total": { "low": 425, "mid": 865, "high": 1917 },    // operational + embodied (full lifecycle)
-      "co2_kg_market": { "low": 332, "mid": 622, "high": 1245 },   // market-based (vendor renewable match)
+      "co2_kg": { "low": 0, "mid": 0, "high": 0 },                 // operational, location-based
+      "co2_kg_embodied": { "low": 0, "mid": 0, "high": 0 },        // C-EMBODIED (amortised manufacturing)
+      "co2_kg_total": { "low": 0, "mid": 0, "high": 0 },           // operational + embodied (full lifecycle)
+      "co2_kg_market": { "low": 0, "mid": 0, "high": 0 },          // market-based (vendor renewable match)
       "wue": 4.04,                              // representative combined L/kWh (W-WATER)
-      "water_liters": { "low": 2300, "mid": 4040, "high": 6150 },
+      "water_liters": { "low": 0, "mid": 0, "high": 0 },
       "flags": []
     }
   ],
@@ -61,11 +61,11 @@ The single source of truth for every artifact shape. If a phase needs to change 
     "uncovered_tokens": 0,                       // OpenRouter "other" aggregate not individually modeled
     "modeled_traffic_fraction": 0.0,             // (total_tokens - uncovered) / total_tokens; quantifies scope honesty
     "precision": {                               // Phase 6F: estimation-tier honesty (reports existing energy_source/grid_source flags; no new sourced numbers)
-      "energy_measured_fraction": 0.0,           // historical name; token-weighted model-specific project estimates ÷ modeled tokens
+      "energy_measured_fraction": 0.0,           // historical name; in old outputs this was model-specific PROJECT ESTIMATES; in 0.11.0 it is the token-weighted ml_energy benchmark share ÷ modeled tokens
       "energy_class_fallback_fraction": 1.0,     // sums to 1.0 with energy_measured_fraction
       "grid_live_fraction": 0.0,                 // token-weighted; (electricity_maps_live | eia_live) ÷ modeled tokens
       "grid_annual_fallback_fraction": 1.0,      // sums to 1.0 with grid_live_fraction
-      "models_measured": 0, "models_total": 50, "grid_live_models": 0  // count companion for UI copy
+      "models_measured": 0, "models_total": 50, "grid_live_models": 0  // count companion; in new outputs "measured" = ML.ENERGY benchmark, never provider measurement
     },
     "mapped_traffic_fraction": 0.0,              // Phase 6E: (total - uncovered - unmapped) / total; honest fraction matched to a crosswalk entry
     "unmapped_tokens": 0,                        // Phase 6E: tokens on top-list slugs absent from model_crosswalk.yaml (flagged UNMAPPED_SLUG, never silently bucketed)
@@ -102,7 +102,7 @@ A formal JSON Schema lives at `schemas/output.schema.json` (created in Phase 3) 
   display_name: "MiniMax M2.5"
   origin: "CN"
   open_or_closed: "open"
-  energy_source: "ai_energy_score"   # which method supplies wh_per_output_token
+  energy_source: "parameter_class_fallback"   # ml_energy | parameter_class_fallback
   params_b: 230                       # total params (billions), if known; else null
   active_params_b: 10                 # MoE active params, if applicable; else null
   assumed_provider: "minimax"         # used to look up region/PUE for closed models
@@ -113,27 +113,79 @@ Rule: identity + assignment only. **No energy numbers here** — those live in �
 
 ---
 
-## 3. `data/energy/intensity.yaml` (Wh per output token, with source)
+## 3. Energy evidence: `data/energy/evidence.yaml` and `data/energy/intensity.yaml`
+
+**`data/energy/evidence.yaml`** is hand-maintained. It holds the derived values
+(per-model benchmark values for the six directly measured models and the
+total-parameter class values) together with the pinned ML.ENERGY sources, links
+and sha256 checksums of the original leaderboard files. Only derived values,
+links, checksums and fetch steps are committed — never the originals (see
+ASSUMPTIONS.md §E).
+
+**`data/energy/intensity.yaml`** is **generated** from the evidence file by
+`python -m pipeline.energy_evidence --write`. Running
+`python -m pipeline.energy_evidence --fetch DIR` downloads the pinned originals
+into `DIR`, checks their sha256 and recomputes the derived values. Do not edit
+`intensity.yaml` by hand.
 
 ```yaml
-models:
-  - openrouter_slug: "minimax/minimax-m2.5"
-    wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "Project estimate, not a benchmark measurement; see ASSUMPTIONS.md#E-MINIMAX-M2.5"
+models:                               # directly measured models only (energy_source: ml_energy)
+  - openrouter_slug: "..."            # six models; see ASSUMPTIONS.md#E-MLENERGY-MEASURED
+    wh_per_output_token: { low: ..., mid: ..., high: ... }
+    source: "ML.ENERGY benchmark; see ASSUMPTIONS.md#E-MLENERGY-MEASURED"
+    source_id: "E-MLENERGY-MEASURED"
 
-parameter_class_fallback:            # used when a model has energy_source: parameter_class_fallback or is UNKNOWN
-  - max_active_params_b: 15
-    wh_per_output_token: { low: 0.0005, mid: 0.0012, high: 0.0025 }
-    source: "ASSUMPTIONS.md#E-CLASS-SMALL"
-  - max_active_params_b: 100
-    wh_per_output_token: { low: 0.002, mid: 0.005, high: 0.012 }
-    source: "ASSUMPTIONS.md#E-CLASS-LARGE"
+parameter_class_fallback:             # total-parameter classes; also the fallback for unknown models
+  - min_total_params_b: 0
+    max_total_params_b: 40
+    wh_per_output_token: { low: 0.0000126, mid: 0.0000571, high: 0.000753 }
+    source: "ASSUMPTIONS.md#E-CLASS-T-SMALL"
+    source_id: "E-CLASS-T-SMALL"
+  - min_total_params_b: 40
+    max_total_params_b: 200
+    wh_per_output_token: { low: 0.0000174, mid: 0.000184, high: 0.00230 }
+    source: "ASSUMPTIONS.md#E-CLASS-T-MID"
+    source_id: "E-CLASS-T-MID"
+  - min_total_params_b: 200
+    max_total_params_b: null          # open upper bound (> 200B total)
+    wh_per_output_token: { low: 0.0000953, mid: 0.000571, high: 0.0150 }
+    source: "ASSUMPTIONS.md#E-CLASS-T-LARGE"
+    source_id: "E-CLASS-T-LARGE"
 ```
 
-(Numbers above are placeholders — Phase 2 fills real values and records each derivation in ASSUMPTIONS.md.)
+Class keys are `min_total_params_b` / `max_total_params_b` (total parameters, not
+active parameters). Class low/high are the extremes of families: an envelope,
+not a confidence interval. `wh_per_output_token` values in the class table are
+whole-server IT energy including the server overhead factor (`E-OVERHEAD-GOOGLE`),
+before PUE. The factor is applied once in `pipeline.energy_evidence`
+(`Wh = GPU J per output token / 3600 × overhead_factor`); the pipeline does not
+apply it again. Undisclosed
+model size selects `E-CLASS-T-LARGE` and adds flag
+`UNKNOWN_SIZE_ASSUMED_LARGE`. Models not in the six directly measured set use
+`energy_source: parameter_class_fallback`.
+
+**Meaning of precision fields.** In pre-0.11.0 outputs, the historical
+`energy_measured_fraction` field counted model-specific **project estimates**, not
+direct measurements. In 0.11.0, `energy_source: ml_energy` means a direct
+measurement in the ML.ENERGY benchmark environment, **not** at the provider;
+`energy_measured_fraction` and `models_measured` retain their old names for the
+token-weighted share and count of rows using that benchmark. Their complement is
+`energy_class_fallback_fraction` (`parameter_class_fallback`). On 2026-12-22 no
+published model (0 of 50) has a direct measurement, so those rows report
+`0.0` / `0`.
 
 ---
 
+## 3a. `data/output/sensitivity.json` — `default_choices`
+
+`sensitivity.json` carries `headline_co2_kg_mid` and `default_choices`. In
+methodology 0.11.0 the entry `energy_band_gap` is replaced by
+**`energy_unknown_size`**: `source_id` `E-CLASS-T-LARGE`, the default class band
+for models with undisclosed size, with alternatives `E-CLASS-T-SMALL` and
+`E-CLASS-T-MID`. Each entry reports the model count, the share of the headline
+CO₂ mid it carries (`co2_mid_share`), and the headline mid if only that default
+were swapped for each alternative. The `unmapped_grid` entry
+(`C-GRID-UNMAPPED-ANNUAL`) remains unchanged in mechanism.
 ## 4. `data/assumptions/closed_models.yaml` (assumptions for opaque providers)
 
 ```yaml
@@ -202,7 +254,7 @@ so every published number is traceable end-to-end.
     "data_date": "2026-06-14",
     "code_git_sha": "abc123",
     "methodology_version": "0.5.0",
-    "tool_versions": { "python": "3.11.x", "ecologits": "x.y" },
+    "tool_versions": { "python": "3.11.x" },
     "inputs": { "openrouter.json": "sha256:...", "grid/us-east.json": "sha256:..." },
     "output_sha256": "sha256:..."
 } ] }

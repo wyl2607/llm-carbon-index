@@ -9,7 +9,7 @@
 - **Range** 始终为 `{"low": number, "mid": number, "high": number}` 且 `low ≤ mid ≤ high`。
 - Token 计数为整数。能量单位 **kWh**。碳强度单位 **gCO₂eq/kWh**。排放单位 **kg CO₂eq**。
 - `origin` ∈ `{ "CN", "US", "EU", "OTHER" }`。`open_or_closed` ∈ `{ "open", "closed" }`。
-- `flags` 词汇表：`UNKNOWN_MODEL`、`FALLBACK_ENERGY_CLASS`、`FALLBACK_GRID_ANNUAL`、`CLOSED_MODEL_ASSUMED`。（`ILLUSTRATIVE_SAMPLE` 仅可能出现在 scratch/dev 中 —— **绝不** 出现在已发布工件中。）
+- `flags` 词汇表：`UNKNOWN_MODEL`、`FALLBACK_ENERGY_CLASS`、`FALLBACK_GRID_ANNUAL`、`CLOSED_MODEL_ASSUMED`、`UNMAPPED_SLUG`、`ASSUMED_REGION`、`MARKET_RESIDUAL_FLOOR`、`UNKNOWN_SIZE_ASSUMED_LARGE`（未披露模型大小按最大总参数类别 E-CLASS-T-LARGE 假设）、`ON_FRONTIER`、`FALLBACK_CAPABILITY`、`LOW_CONFIDENCE_GAP`、`NO_FRONTIER_REFERENCE`。0.11.0 已移除：`FALLBACK_ENERGY_BAND_GAP` 和 `IDLE_INCLUDED`。（`ILLUSTRATIVE_SAMPLE` 仅可能出现在 scratch/dev 中 —— **绝不** 出现在已发布工件中。）
 
 ---
 
@@ -17,7 +17,7 @@
 
 ```jsonc
 {
-  "methodology_version": "0.1.0",
+  "methodology_version": "0.11.0",
   "generated_at": "2026-06-15T00:00:00Z",      // volatile; 排除在 golden-file 测试之外
   "data_date": "2026-06-14",                    // 其所反映的 OpenRouter 日
   "source_citation": "Source: OpenRouter (openrouter.ai/rankings), as of 2026-06-14",
@@ -34,27 +34,27 @@
   ],
   "models": [
     {
-      "slug": "minimax/minimax-m2.5",
-      "display_name": "MiniMax M2.5",
+      "slug": "vendor/model-x",
+      "display_name": "Example Model",
       "origin": "CN",
       "open_or_closed": "open",
-      "total_tokens": 4550000000000,            // prompt + completion，由 OpenRouter 报告
-      "est_output_tokens": 910000000000,        // 通过 input_output_ratio 推导
-      "wh_per_output_token": { "low": 0.0008, "mid": 0.0015, "high": 0.003 },
-      "energy_kwh": { "low": 728, "mid": 1365, "high": 2730 },
-      "energy_source": "ai_energy_score",       // ai_energy_score | ecologits | parameter_class_fallback
-      "energy_source_id": "E-MINIMAX-M2.5",     // Phase 6G: 此能耗数字的来源键 -> sources.yaml
+      "total_tokens": 0,                        // prompt + completion，由 OpenRouter 报告
+      "est_output_tokens": 0,                   // 通过 input_output_ratio 推导
+      "wh_per_output_token": { "low": 0.0000953, "mid": 0.000571, "high": 0.0150 },  // 示例 E-CLASS-T-LARGE 服务器整体 IT 区间（包含服务器开销因子，PUE 之前）
+      "energy_kwh": { "low": 0, "mid": 0, "high": 0 },  // 预填充之后、PUE 之前（服务器开销已包含在 wh_per_output_token 中）
+      "energy_source": "parameter_class_fallback",  // ml_energy | parameter_class_fallback
+      "energy_source_id": "E-CLASS-T-LARGE",    // 此能耗数字的来源键 -> sources.yaml
       "region": "us-east",
       "carbon_intensity_gco2_kwh": 380,
-      "grid_source": "electricity_maps_live",   // electricity_maps_live | annual_factor
-      "grid_source_id": "GRID-EM-LIVE",         // Phase 6G: 此电网数字的来源键 -> sources.yaml
+      "grid_source": "electricity_maps_live",   // electricity_maps_live | eia_live | annual_factor
+      "grid_source_id": "GRID-EM-LIVE",         // 此电网数字的来源键 -> sources.yaml
       "pue": 1.25,                              // 代表性标量（A4 区间的中值）
-      "co2_kg": { "low": 332, "mid": 622, "high": 1245 },          // 运营，基于位置
-      "co2_kg_embodied": { "low": 93, "mid": 243, "high": 672 },   // C-EMBODIED（摊销制造）
-      "co2_kg_total": { "low": 425, "mid": 865, "high": 1917 },    // 运营 + 嵌入式（全生命周期）
-      "co2_kg_market": { "low": 332, "mid": 622, "high": 1245 },   // 基于市场（供应商可再生匹配）
+      "co2_kg": { "low": 0, "mid": 0, "high": 0 },                 // 运营，基于位置
+      "co2_kg_embodied": { "low": 0, "mid": 0, "high": 0 },        // C-EMBODIED（摊销制造）
+      "co2_kg_total": { "low": 0, "mid": 0, "high": 0 },           // 运营 + 嵌入式（全生命周期）
+      "co2_kg_market": { "low": 0, "mid": 0, "high": 0 },          // 基于市场（供应商可再生匹配）
       "wue": 4.04,                              // 代表性合并 L/kWh（W-WATER）
-      "water_liters": { "low": 2300, "mid": 4040, "high": 6150 },
+      "water_liters": { "low": 0, "mid": 0, "high": 0 },
       "flags": []
     }
   ],
@@ -63,11 +63,11 @@
     "uncovered_tokens": 0,                       // OpenRouter "other" 聚合，未单独建模
     "modeled_traffic_fraction": 0.0,             // (total_tokens - uncovered) / total_tokens；量化范围诚实度
     "precision": {                               // Phase 6F: 估算层级诚实度（报告现有 energy_source/grid_source 标志；无新来源数字）
-      "energy_measured_fraction": 0.0,           // 历史字段名；按 token 加权的型号级项目估算 ÷ 已建模 token
+      "energy_measured_fraction": 0.0,           // 历史字段名；旧输出表示模型特定的项目估算，新版表示 ml_energy 基准测量按 token 加权的份额
       "energy_class_fallback_fraction": 1.0,     // 与 energy_measured_fraction 合计为 1.0
       "grid_live_fraction": 0.0,                 // 按 token 加权；electricity_maps_live ÷ 已建模 token
       "grid_annual_fallback_fraction": 1.0,      // 与 grid_live_fraction 合计为 1.0
-      "models_measured": 0, "models_total": 50, "grid_live_models": 0  // UI 文案的计数伴随物
+      "models_measured": 0, "models_total": 50, "grid_live_models": 0  // 计数伴随物；“测量” = ml_energy 基准值，不是在提供商处测量
     },
     "mapped_traffic_fraction": 0.0,              // Phase 6E: (total - uncovered - unmapped) / total；匹配到 crosswalk 条目的诚实比例
     "unmapped_tokens": 0,                        // Phase 6E: 热门列表中不在 model_crosswalk.yaml 的 slug 上的 token（标记 UNMAPPED_SLUG，绝不静默归桶）
@@ -100,7 +100,7 @@
   display_name: "MiniMax M2.5"
   origin: "CN"
   open_or_closed: "open"
-  energy_source: "ai_energy_score"   # 由哪种方法提供 wh_per_output_token
+  energy_source: "parameter_class_fallback"   # ml_energy | parameter_class_fallback
   params_b: 230                       # 总参数（十亿），若已知；否则 null
   active_params_b: 10                 # MoE 活跃参数，若适用；否则 null
   assumed_provider: "minimax"         # 用于闭源模型的区域/PUE 查找
@@ -111,27 +111,46 @@
 
 ---
 
-## 3. `data/energy/intensity.yaml`（每输出 token 的 Wh，带来源）
+## 3. 能耗证据：`data/energy/evidence.yaml` 与 `data/energy/intensity.yaml`
+
+**`data/energy/evidence.yaml`** 为手工维护。它保存派生值（六个直接测量模型的逐模型基准值，以及总参数类别值）和固定的 ML.ENERGY 来源、链接及原始排行榜文件的 sha256 校验和。只提交派生值、链接、校验和与抓取步骤——从不提交原始文件（见 ASSUMPTIONS.md §E）。
+
+**`data/energy/intensity.yaml`** 由 `python -m pipeline.energy_evidence --write` 从证据文件**生成**。`python -m pipeline.energy_evidence --fetch DIR` 会把固定的原始文件下载到 `DIR`，校验 sha256 并重新计算派生值。不要手工编辑 `intensity.yaml`。
 
 ```yaml
-models:
-  - openrouter_slug: "minimax/minimax-m2.5"
-    wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "本项目估算，不是基准测量；见 ASSUMPTIONS.md#E-MINIMAX-M2.5"
+models:                               # 仅直接测量的模型（energy_source: ml_energy）
+  - openrouter_slug: "..."            # 六个模型；见 ASSUMPTIONS.md#E-MLENERGY-MEASURED
+    wh_per_output_token: { low: ..., mid: ..., high: ... }
+    source: "ML.ENERGY benchmark; see ASSUMPTIONS.md#E-MLENERGY-MEASURED"
+    source_id: "E-MLENERGY-MEASURED"
 
-parameter_class_fallback:            # 当模型 energy_source 为 parameter_class_fallback 或 UNKNOWN 时使用
-  - max_active_params_b: 15
-    wh_per_output_token: { low: 0.0005, mid: 0.0012, high: 0.0025 }
-    source: "ASSUMPTIONS.md#E-CLASS-SMALL"
-  - max_active_params_b: 100
-    wh_per_output_token: { low: 0.002, mid: 0.005, high: 0.012 }
-    source: "ASSUMPTIONS.md#E-CLASS-LARGE"
+parameter_class_fallback:             # 总参数类别；也是未知模型的回退
+  - min_total_params_b: 0
+    max_total_params_b: 40
+    wh_per_output_token: { low: 0.0000126, mid: 0.0000571, high: 0.000753 }
+    source: "ASSUMPTIONS.md#E-CLASS-T-SMALL"
+    source_id: "E-CLASS-T-SMALL"
+  - min_total_params_b: 40
+    max_total_params_b: 200
+    wh_per_output_token: { low: 0.0000174, mid: 0.000184, high: 0.00230 }
+    source: "ASSUMPTIONS.md#E-CLASS-T-MID"
+    source_id: "E-CLASS-T-MID"
+  - min_total_params_b: 200
+    max_total_params_b: null          # 开区间上界（总参数 > 200B）
+    wh_per_output_token: { low: 0.0000953, mid: 0.000571, high: 0.0150 }
+    source: "ASSUMPTIONS.md#E-CLASS-T-LARGE"
+    source_id: "E-CLASS-T-LARGE"
 ```
 
-（以上数字为占位符 —— Phase 2 填入真实值并在 ASSUMPTIONS.md 中记录每项推导。）
+类别键为 `min_total_params_b` / `max_total_params_b`（总参数，而非激活参数）。类别 low/high 是家族的极值：包络，不是置信区间。类别表中的 `wh_per_output_token` 数值是包含服务器开销因子（`E-OVERHEAD-GOOGLE`）、在 PUE 之前的服务器整体 IT 能耗。该因子在 `pipeline.energy_evidence` 中一次应用（`Wh = GPU J per output token / 3600 × overhead_factor`）；流水线不会再次应用。未披露模型大小选择 `E-CLASS-T-LARGE` 并添加标志 `UNKNOWN_SIZE_ASSUMED_LARGE`。不在六个直接测量模型中的使用 `energy_source: parameter_class_fallback`。
+
+**精度字段的含义。** 0.11.0 之前，历史字段 `energy_measured_fraction` 统计的是模型特定的**项目估算**，不是直接测量。0.11.0 中 `energy_source: ml_energy` 表示 ML.ENERGY 基准环境中的直接测量，**不是在提供商处**测量；`energy_measured_fraction` 与 `models_measured` 保留旧名称，表示使用该基准的行的 token 加权份额与数量。其补集是 `energy_class_fallback_fraction`（`parameter_class_fallback`）。
 
 ---
 
+## 3a. `data/output/sensitivity.json` — `default_choices`
+
+`sensitivity.json` 携带 `headline_co2_kg_mid` 与 `default_choices`。在方法学 0.11.0 中，条目 `energy_band_gap` 被替换为 **`energy_unknown_size`**：`source_id` 为 `E-CLASS-T-LARGE`，即未披露大小模型的默认类别区间，备选为 `E-CLASS-T-SMALL` 与 `E-CLASS-T-MID`。每个条目报告模型数量、其占主指标 CO₂ 中值的份额（`co2_mid_share`），以及仅将该默认值换为各备选时的主指标中值。`unmapped_grid` 条目（`C-GRID-UNMAPPED-ANNUAL`）机制不变。
 ## 4. `data/assumptions/closed_models.yaml`（不透明提供商的假设）
 
 ```yaml
@@ -194,7 +213,7 @@ parameter_class_fallback:            # 当模型 energy_source 为 parameter_cla
     "data_date": "2026-06-14",
     "code_git_sha": "abc123",
     "methodology_version": "0.5.0",
-    "tool_versions": { "python": "3.11.x", "ecologits": "x.y" },
+    "tool_versions": { "python": "3.11.x" },
     "inputs": { "openrouter.json": "sha256:...", "grid/us-east.json": "sha256:..." },
     "output_sha256": "sha256:..."
 } ] }

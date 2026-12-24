@@ -12,6 +12,9 @@ import {
   formatCO2Range,
   formatWaterRange,
   formatCO2Per1kGShort,
+  formatMeasuredShare,
+  formatCO2RangeSignificant,
+  formatWaterRangeSignificant,
 } from './format';
 
 // Locale defaults to English; restore it after each case so order is irrelevant.
@@ -166,5 +169,34 @@ describe('formatCO2Per1kGShort', () => {
     setDisplayLocale('de');
     expect(formatCO2Per1kGShort(0.32)).toBe('0,32 g');
     expect(formatCO2Per1kGShort(12)).toBe('12,00 g');
+  });
+});
+
+describe('formatMeasuredShare', () => {
+  it('shows <1% for small non-zero shares instead of 0%', () => {
+    expect(formatMeasuredShare(0.003764)).toBe('<1%');
+    expect(formatMeasuredShare(0.0099)).toBe('<1%');
+  });
+
+  it('keeps zero as 0% and rounds whole percentages', () => {
+    expect(formatMeasuredShare(0)).toBe('0%');
+    expect(formatMeasuredShare(0.01)).toBe('1%');
+    expect(formatMeasuredShare(0.25)).toBe('25%');
+  });
+});
+
+describe('significant-digit range helpers', () => {
+  it('uses at most 3 sig. digits for endpoints and 2 for the middle', () => {
+    setDisplayLocale('en');
+    const co2 = formatCO2RangeSignificant({ low: 608_000, mid: 5_562_893, high: 241_000_000 });
+    expect(co2.range).toBe('608 – 241,000');
+    expect(co2.mid).toBe('5,600');
+    expect(co2.unit).toBe('t');
+
+    setDisplayLocale('de');
+    const water = formatWaterRangeSignificant({ low: 10_875_476, mid: 60_315_213, high: 266_188_103 });
+    expect(water.range).toBe('10.900 – 266.000');
+    expect(water.mid).toBe('60.000');
+    expect(water.unit).toBe('kL');
   });
 });

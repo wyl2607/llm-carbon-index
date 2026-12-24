@@ -9,11 +9,11 @@ by tests and future reporting.
   out-of-band is recorded as status="flag" (finding to surface, not test failure).
 - Missing or nonpositive query_output_tokens produce status="skip" with a reason.
 - verified:false (LIT-OPENAI) is report-only: status="report_only", excluded from asserts.
-- All file reads are robust: any single failure skips only the affected anchor or
-  falls back; never aborts the whole validation.
+- All per-anchor failures are robust: a failed evaluation becomes an explicit
+  status="error" record with its reason; it never disappears from the report.
 - Uses pipeline.ranges.Range for band math (conservative endpoint propagation).
 - model_match selects from doc["models"] via crosswalk params/family; falls back to
-  parameter_class_fallback class band when no exact large/dense match present.
+  the largest total-parameter parameter_class_fallback band when no exact match is present.
 
 Public: validate_literature(doc: dict | None = None) -> dict
 Side effect: writes data/output/validation.json (alongside other outputs).
@@ -119,16 +119,22 @@ def _get_cw_map(crosswalk: list[dict]) -> dict[str, dict]:
     return m
 
 
-def _get_intensity_class_band(intensity: dict, min_active: int = 30) -> dict | None:
-    """Pick the parameter_class_fallback band (prefer large for >=30B)."""
+def _get_intensity_class_band(intensity: dict) -> dict | None:
+    """Pick the largest total-parameters parameter_class_fallback band."""
     bands = (intensity or {}).get("parameter_class_fallback", []) or []
     if not bands:
         return None
-    # conservative: largest max_active
-    try:
-        return max(bands, key=lambda b: int(b.get("max_active_params_b") or 0))
-    except Exception:
-        return bands[0] if bands else None
+
+    def _key(band: dict) -> tuple[int, float]:
+        upper = band.get("max_total_params_b")
+        if upper is None:
+            return (1, 0.0)
+        try:
+            return (0, float(upper))
+        except (TypeError, ValueError):
+            return (0, 0.0)
+
+    return max(bands, key=_key)
 
 
 def _select_matching_models(
@@ -183,6 +189,23 @@ def _derive_wh_per_query_band(
     return wh_range * float(query_output_tokens)
 
 
+def _wh_band_range(band: object, ctx: str) -> Range:
+    """Return a Range from a complete {low, mid, high} band; never default values."""
+    if not isinstance(band, dict):
+        raise ValueError(f"missing wh_per_output_token band for {ctx}")
+    values: list[float] = []
+    for key in ("low", "mid", "high"):
+        if key not in band or band[key] is None:
+            raise ValueError(f"missing '{key}' in wh_per_output_token band for {ctx}")
+        try:
+            values.append(float(band[key]))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"invalid '{key}' {band[key]!r} in wh_per_output_token band for {ctx}"
+            ) from exc
+    return Range(values[0], values[1], values[2])
+
+
 def _derive_co2_g_per_query_band(
     wh_per_q: Range, pue: float, gco2_per_kwh: float
 ) -> Range:
@@ -202,7 +225,8 @@ def validate_literature(doc: dict | None = None, *, out_path: Path = VALIDATION_
     """Core entrypoint. Returns validation report dict; writes out_path as side effect.
 
     Missing or invalid token counts are reported as status="skip" with a reason.
-    Other per-anchor read failures omit that anchor and processing continues.
+    Other per-anchor failures are recorded as status="error" with a reason; no
+    anchor is silently omitted.
 
     out_path defaults to the committed data/output/validation.json; tests inject a
     tmp_path so they never overwrite the committed artifact.
@@ -262,11 +286,9 @@ def validate_literature(doc: dict | None = None, *, out_path: Path = VALIDATION_
             if matched:
                 # use first matched row's wh band (they share class in practice)
                 m0 = matched[0]
-                whd = m0.get("wh_per_output_token") or {}
-                wh_r = Range(
-                    float(whd.get("low", 0.0005)),
-                    float(whd.get("mid", 0.001)),
-                    float(whd.get("high", 0.0025)),
+                wh_r = _wh_band_range(
+                    m0.get("wh_per_output_token"),
+                    f"matched model '{m0.get('slug', 'matched')}'",
                 )
                 rep_pue = float(m0.get("pue") or 1.25)
                 rep_gco2 = float(m0.get("carbon_intensity_gco2_kwh") or 400.0)
@@ -274,17 +296,13 @@ def validate_literature(doc: dict | None = None, *, out_path: Path = VALIDATION_
             else:
                 # fallback to intensity class band based on match hint
                 band = _get_intensity_class_band(intensity)
-                if band:
-                    whd = band.get("wh_per_output_token") or {}
-                    wh_r = Range(
-                        float(whd.get("low", 0.002)),
-                        float(whd.get("mid", 0.005)),
-                        float(whd.get("high", 0.012)),
-                    )
-                    used_source = band.get("source_id", "E-CLASS-LARGE")
-                else:
-                    # ultimate safe documented fallback (still produces a band)
-                    wh_r = Range(0.002, 0.005, 0.012)
+                if not band:
+                    raise ValueError("missing parameter_class_fallback band in intensity table")
+                wh_r = _wh_band_range(
+                    band.get("wh_per_output_token"),
+                    f"class band '{band.get('source_id', 'unknown')}'",
+                )
+                used_source = band.get("source_id", "E-CLASS-T-LARGE")
 
             band = _derive_wh_per_query_band(wh_r, qtok)
 
@@ -330,8 +348,23 @@ def validate_literature(doc: dict | None = None, *, out_path: Path = VALIDATION_
             if co2_band is not None:
                 rec["co2_band"] = co2_band.to_dict()
             results.append(rec)
-        except Exception:  # noqa: S112 - per-anchor failure: SKIP this anchor, continue
-            continue
+        except Exception as exc:  # noqa: BLE001 - preserve every anchor in report
+            aid = a.get("id")
+            results.append({
+                "id": aid,
+                "anchor": {
+                    "metric": a.get("metric", "wh_per_query"),
+                    "value": a.get("value") or {},
+                    "co2_g_per_query": a.get("co2_g_per_query"),
+                },
+                "band": None,
+                "status": "error",
+                "reason": str(exc),
+                "source_id": a.get("source_id"),
+                "verified": bool(a.get("verified", True)),
+                "used": {},
+                "note": a.get("note"),
+            })
 
     out: dict[str, Any] = {
         "methodology_version": doc.get("methodology_version", "0.6.0"),
@@ -340,13 +373,10 @@ def validate_literature(doc: dict | None = None, *, out_path: Path = VALIDATION_
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
 
-    # Emit alongside other outputs (robust write; failure does not raise to caller)
-    try:
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(out, f, indent=2, ensure_ascii=False)
-    except Exception:  # noqa: S110 - robust write: emit failure must not raise to caller
-        pass
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=2, ensure_ascii=False)
+        f.write("\n")
 
     return out
 

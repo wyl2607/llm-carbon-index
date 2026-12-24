@@ -2,6 +2,7 @@ import React from 'react';
 import type { Precision } from '../types';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
+import { formatMeasuredShare } from '../lib/format';
 
 interface Props {
   precision?: Precision;
@@ -18,8 +19,8 @@ export const PrecisionBanner: React.FC<Props> = ({ precision, lang = 'en' }) => 
   const tt = useI18n(lang);
   if (!precision) return null;
 
-  const energyPct = (precision.energy_measured_fraction * 100).toFixed(0);
-  const gridPct = (precision.grid_live_fraction * 100).toFixed(0);
+  const energyShare = formatMeasuredShare(precision.energy_measured_fraction);
+  const gridShare = formatMeasuredShare(precision.grid_live_fraction);
   const allFallback =
     precision.energy_measured_fraction === 0 && precision.grid_live_fraction === 0;
 
@@ -33,7 +34,7 @@ export const PrecisionBanner: React.FC<Props> = ({ precision, lang = 'en' }) => 
         <span>◷</span> {tt.precisionTitle}
       </div>
       <p className="text-[var(--text-secondary)] leading-snug font-medium">
-        {tt.precisionHeadline(energyPct, gridPct)}
+        {tt.precisionHeadline(energyShare, gridShare)}
       </p>
       <p className="text-[12px] text-[var(--text-muted)] mt-1.5 border-l-2 border-[var(--border-strong)] pl-2.5">
         {allFallback

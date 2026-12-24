@@ -22,7 +22,7 @@ from pipeline.config import (
     METHODOLOGY_FACTORS_PATH,
     VENDOR_CLAIMS_PATH,
 )
-from pipeline.energy import energy_kwh, idle_for_slug, wh_per_output_token
+from pipeline.energy import energy_kwh, wh_per_output_token
 from pipeline.grid import carbon_intensity, unmapped_annual_intensity
 from pipeline.ranges import Range
 from pipeline.slugs import normalize_slug
@@ -151,7 +151,7 @@ def estimate(
             if not entry.get("valid_from") or str(entry["valid_from"]) <= data_date
         ]
 
-        # crosswalk identity (origin / open_or_closed / region / energy_source tag)
+        # crosswalk identity (origin / open_or_closed / region)
         norm = normalize_slug(slug)
         cw = next((e for e in dated_crosswalk if e.get("openrouter_slug") == norm), None)
         if cw:
@@ -178,14 +178,8 @@ def estimate(
             slug, dated_crosswalk, intensity
         )
 
-        # 3. kWh = decode(output) + prefill(input) [+ optional idle slice] (/1000 guard inside)
-        # Idle/always-on term (E-IDLE) is added only for models carrying a defensible
-        # idle_kwh_per_day + idle_share_of_day in intensity.yaml; absent -> pure dynamic.
-        idle_r, idle_share, _ = idle_for_slug(slug, intensity)
-        energy_r = energy_kwh(
-            wh_r, est_out, est_in, prefill_alpha,
-            idle_kwh_per_day=idle_r, share_of_day=idle_share,
-        )
+        # 3. kWh = decode(output) + prefill(input) (/1000 guard inside)
+        energy_r = energy_kwh(wh_r, est_out, est_in, prefill_alpha)
 
         # 4. grid (live or annual labelled + provenance source_id; replayable in verify)
         # Unmapped locations never borrow a live reading for an assumed region.
@@ -243,8 +237,6 @@ def estimate(
             flags.append("FALLBACK_GRID_ANNUAL")
         if open_or_closed == "closed":
             flags.append("CLOSED_MODEL_ASSUMED")
-        if idle_r is not None and idle_share > 0:
-            flags.append("IDLE_INCLUDED")
         if market_floored:
             flags.append("MARKET_RESIDUAL_FLOOR")
         # de-dupe while preserving a stable order

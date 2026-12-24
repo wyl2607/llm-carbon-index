@@ -1,0 +1,235 @@
+# Hand-maintained energy evidence inputs (methodology 0.11.0).
+# Only the derived per-family values, pinned source URLs and sha256 live here;
+# the raw ML.ENERGY task files are NOT copied into this repository.
+#
+# data/energy/intensity.yaml is GENERATED from this file by:
+#   uv run python -m pipeline.energy_evidence --write
+# Every numeric block carries a source_id resolvable in data/provenance/sources.yaml.
+
+sources:
+  - id: lm-arena-chat
+    task: lm-arena-chat
+    file: lm-arena-chat.json
+    url: "https://raw.githubusercontent.com/ml-energy/leaderboard/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks/lm-arena-chat.json"
+    sha256: "24e25d46cdd6a9d9d58f8de63928d6f42601f9966d22e4d7a478e5f11f89a7ec"
+    license: "ML.ENERGY Leaderboard has no redistribution licence; raw JSON is not committed; only derived family values are stored"
+
+  - id: sourcegraph-fim
+    task: sourcegraph-fim
+    file: sourcegraph-fim.json
+    url: "https://raw.githubusercontent.com/ml-energy/leaderboard/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks/sourcegraph-fim.json"
+    sha256: "e74db077b9cdff916d9a60f482dc5cc1d0be220fc701c7ce0d6408c6c6cf7034"
+    license: "ML.ENERGY Leaderboard has no redistribution licence; raw JSON is not committed; only derived family values are stored"
+
+  - id: gpqa
+    task: gpqa
+    file: gpqa.json
+    url: "https://raw.githubusercontent.com/ml-energy/leaderboard/2bdd0070186956688e1f842dc28077980fe64013/public/data/tasks/gpqa.json"
+    sha256: "792582efd1473e9cbc41200deac4d420a106c9207c68928cc7e712e3b55132dc"
+    license: "ML.ENERGY Leaderboard has no redistribution licence; raw JSON is not committed; only derived family values are stored"
+
+rules:
+  source_id: "E-MLENERGY-MEASURED"
+  # Selection rules from the rebuild plan: lowest-energy configuration within
+  # the ITL ceiling for low/mid, highest-energy configuration at low concurrency
+  # for high; classes use total parameter counts.
+  itl_mid_ms: 50
+  itl_low_ms: 100
+  high_max_num_seqs: 8
+  small_max_total_params_b: 40
+  mid_max_total_params_b: 200
+
+overhead:
+  source_id: "E-OVERHEAD-GOOGLE"
+  # Google arXiv:2508.15734 Table 1 comprehensive row, Wh per inference.
+  # PUE (0.02) is deliberately excluded because the pipeline multiplies PUE itself.
+  accelerator_wh: 0.14
+  host_wh: 0.06
+  # The mid/high overhead factor includes provisioned idle machines, so there
+  # is no separate idle term in the pipeline.
+  idle_wh: 0.02
+  pue_not_included: 0.02
+
+families:
+  - id: deepseek-v3
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["deepseek-ai/DeepSeek-V3.1"]
+    all_model_ids: ["deepseek-ai/DeepSeek-R1-0528", "deepseek-ai/DeepSeek-V3.1"]
+    task: lm-arena-chat
+    total_params_b: 671
+    active_params_b: 37
+    gpu_j_per_output_token: { low: 0.96348, mid: 1.30909, high: 8.56554 }
+
+  - id: gemma3-12b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["google/gemma-3-12b-it"]
+    all_model_ids: ["google/gemma-3-12b-it"]
+    task: lm-arena-chat
+    total_params_b: 12
+    active_params_b: 12
+    gpu_j_per_output_token: { low: 0.0953556, mid: 0.130734, high: 0.702081 }
+
+  - id: gemma3-27b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["google/gemma-3-27b-it"]
+    all_model_ids: ["google/gemma-3-27b-it"]
+    task: lm-arena-chat
+    total_params_b: 27
+    active_params_b: 27
+    gpu_j_per_output_token: { low: 0.176745, mid: 0.233132, high: 1.54869 }
+    openrouter_slugs: ["google/gemma-3-27b-it"]
+
+  - id: gpt-oss-120b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["openai/gpt-oss-120b"]
+    all_model_ids: ["openai/gpt-oss-120b"]
+    task: gpqa
+    total_params_b: 117
+    active_params_b: 5
+    gpu_j_per_output_token: { low: 0.0438493, mid: 0.0792966, high: 0.781924 }
+    openrouter_slugs: ["openai/gpt-oss-120b"]
+
+  - id: gpt-oss-20b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["openai/gpt-oss-20b"]
+    all_model_ids: ["openai/gpt-oss-20b"]
+    task: gpqa
+    total_params_b: 21
+    active_params_b: 4
+    gpu_j_per_output_token: { low: 0.0317516, mid: 0.0401642, high: 0.356477 }
+    openrouter_slugs: ["openai/gpt-oss-20b"]
+
+  - id: llama3-405b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["meta-llama/Llama-3.1-405B-Instruct", "meta-llama/Llama-3.1-405B-Instruct-FP8"]
+    all_model_ids: ["meta-llama/Llama-3.1-405B-Instruct", "meta-llama/Llama-3.1-405B-Instruct-FP8"]
+    task: lm-arena-chat
+    total_params_b: 405
+    active_params_b: 405
+    gpu_j_per_output_token: { low: 1.14669, mid: 2.11621, high: 21.8644 }
+
+  - id: llama3-70b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["meta-llama/Llama-3.1-70B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"]
+    all_model_ids: ["meta-llama/Llama-3.1-70B-Instruct", "meta-llama/Llama-3.3-70B-Instruct"]
+    task: lm-arena-chat
+    total_params_b: 70
+    active_params_b: 70
+    gpu_j_per_output_token: { low: 0.270784, mid: 0.420913, high: 3.84693 }
+
+  - id: llama3-8b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["meta-llama/Llama-3.1-8B-Instruct"]
+    all_model_ids: ["meta-llama/Llama-3.1-8B-Instruct"]
+    task: lm-arena-chat
+    total_params_b: 8
+    active_params_b: 8
+    gpu_j_per_output_token: { low: 0.0549226, mid: 0.0703393, high: 0.454798 }
+    openrouter_slugs: ["meta-llama/llama-3.1-8b-instruct"]
+
+  - id: llama4-maverick
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"]
+    all_model_ids: ["meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"]
+    task: lm-arena-chat
+    total_params_b: 400
+    active_params_b: 17
+    gpu_j_per_output_token: { low: 0.484193, mid: 0.484193, high: 2.80453 }
+
+  - id: llama4-scout
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["meta-llama/Llama-4-Scout-17B-16E-Instruct"]
+    all_model_ids: ["meta-llama/Llama-4-Scout-17B-16E-Instruct"]
+    task: lm-arena-chat
+    total_params_b: 109
+    active_params_b: 17
+    gpu_j_per_output_token: { low: 0.336198, mid: 0.470107, high: 5.27335 }
+
+  - id: nemotron-nano-12b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["nvidia/NVIDIA-Nemotron-Nano-12B-v2"]
+    all_model_ids: ["nvidia/NVIDIA-Nemotron-Nano-12B-v2"]
+    task: lm-arena-chat
+    total_params_b: 12
+    active_params_b: 12
+    gpu_j_per_output_token: { low: 0.141962, mid: 0.161133, high: 0.747358 }
+
+  - id: nemotron-nano-9b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["nvidia/NVIDIA-Nemotron-Nano-9B-v2"]
+    all_model_ids: ["nvidia/NVIDIA-Nemotron-Nano-9B-v2"]
+    task: lm-arena-chat
+    total_params_b: 9
+    active_params_b: 9
+    gpu_j_per_output_token: { low: 0.147368, mid: 0.151288, high: 0.585835 }
+
+  - id: qwen3-14b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-14B"]
+    all_model_ids: ["Qwen/Qwen3-14B"]
+    task: lm-arena-chat
+    total_params_b: 14
+    active_params_b: 14
+    gpu_j_per_output_token: { low: 0.0619441, mid: 0.0944696, high: 0.706093 }
+
+  - id: qwen3-235b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-235B-A22B-Instruct-2507", "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8"]
+    all_model_ids:
+      - "Qwen/Qwen3-235B-A22B-Instruct-2507"
+      - "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8"
+      - "Qwen/Qwen3-235B-A22B-Thinking-2507"
+      - "Qwen/Qwen3-235B-A22B-Thinking-2507-FP8"
+    task: lm-arena-chat
+    total_params_b: 235
+    active_params_b: 22
+    gpu_j_per_output_token: { low: 0.240245, mid: 1.25048, high: 11.3896 }
+    openrouter_slugs: ["qwen/qwen3-235b-a22b-07-25"]
+
+  - id: qwen3-30b-a3b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-30B-A3B-Instruct-2507"]
+    all_model_ids:
+      - "Qwen/Qwen3-30B-A3B-Instruct-2507"
+      - "Qwen/Qwen3-30B-A3B-Thinking-2507"
+    task: lm-arena-chat
+    total_params_b: 30
+    active_params_b: 3
+    gpu_j_per_output_token: { low: 0.0564083, mid: 0.0891549, high: 0.822952 }
+
+  - id: qwen3-32b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-32B"]
+    all_model_ids: ["Qwen/Qwen3-32B"]
+    task: lm-arena-chat
+    total_params_b: 32
+    active_params_b: 32
+    gpu_j_per_output_token: { low: 0.140581, mid: 0.189602, high: 1.72566 }
+
+  - id: qwen3-8b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-8B"]
+    all_model_ids: ["Qwen/Qwen3-8B"]
+    task: lm-arena-chat
+    total_params_b: 8
+    active_params_b: 8
+    gpu_j_per_output_token: { low: 0.0530581, mid: 0.0669831, high: 0.444018 }
+
+  - id: qwen3-coder-30b-a3b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-Coder-30B-A3B-Instruct"]
+    all_model_ids: ["Qwen/Qwen3-Coder-30B-A3B-Instruct"]
+    task: sourcegraph-fim
+    total_params_b: 30
+    active_params_b: 3
+    gpu_j_per_output_token: { low: 0.111894, mid: 0.184458, high: 1.03763 }
+
+  - id: qwen3-coder-480b
+    source_id: "E-MLENERGY-MEASURED"
+    model_ids: ["Qwen/Qwen3-Coder-480B-A35B-Instruct", "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8"]
+    all_model_ids: ["Qwen/Qwen3-Coder-480B-A35B-Instruct", "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8"]
+    task: sourcegraph-fim
+    total_params_b: 480
+    active_params_b: 35
+    gpu_j_per_output_token: { low: 1.23998, mid: 4.55979, high: 34.3336 }
+    openrouter_slugs: ["qwen/qwen3-coder-480b-a35b-07-25"]

@@ -10,15 +10,15 @@ const sample: SensitivityData = {
   headline_co2_kg_mid: 27397763.78,
   default_choices: [
     {
-      id: 'energy_band_gap',
-      source_id: 'E-CLASS-GAP',
+      id: 'energy_unknown_size',
+      source_id: 'E-CLASS-T-LARGE',
       unit: 'Wh/output token',
-      default_value: 0.00245,
+      default_value: 0.000571,
       models: 5,
       co2_mid_share: 0.5798,
       alternatives: [
-        { label: 'E-CLASS-SMALL', value: 0.0012, total_co2_kg_mid: 19292489.0, swing_pct: -29.6 },
-        { label: 'E-CLASS-LARGE', value: 0.005, total_co2_kg_mid: 43932525.0, swing_pct: 60.4 },
+        { label: 'E-CLASS-T-SMALL', value: 0.0000571, total_co2_kg_mid: 13101063.0, swing_pct: -52.2 },
+        { label: 'E-CLASS-T-MID', value: 0.000184, total_co2_kg_mid: 16631421.0, swing_pct: -39.3 },
       ],
     },
     {
@@ -43,22 +43,22 @@ describe('DefaultChoicesNote', () => {
     const text = note.textContent ?? '';
 
     expect(text).toContain('Defaults behind the headline');
-    expect(text).toMatch(/27[,.]398 t/);
+    expect(text).toMatch(/≈ 27,000 t/);
 
-    // energy_band_gap
-    expect(text).toContain('15–30B active parameters');
-    expect(text).toContain('0.00245 Wh/output token');
+    // energy_unknown_size
+    expect(text).toContain('undisclosed total parameters');
+    expect(text).toContain('0.000571 Wh/output token');
     expect(text).toContain('5 models');
     expect(text).toContain('58% of headline CO₂');
     expect(text).toContain('if estimated as small models');
-    expect(text).toContain('0.0012 Wh/output token');
-    expect(text).toContain('−29.6%');
-    expect(text).toContain('headline −29.6%');
-    expect(text).toContain('if estimated as large models');
-    expect(text).toContain('0.005 Wh/output token');
-    expect(text).toContain('+60.4%');
-    expect(text).toContain('headline +60.4%');
-    expect(text).toContain('E-CLASS-GAP');
+    expect(text).toContain('0.0000571 Wh/output token');
+    expect(text).toContain('−52.2%');
+    expect(text).toContain('headline −52.2%');
+    expect(text).toContain('if estimated as middle-class models');
+    expect(text).toContain('0.000184 Wh/output token');
+    expect(text).toContain('−39.3%');
+    expect(text).toContain('headline −39.3%');
+    expect(text).toContain('E-CLASS-T-LARGE');
 
     // unmapped_grid
     expect(text).toContain('annual composite grid factor');
@@ -74,6 +74,18 @@ describe('DefaultChoicesNote', () => {
     expect(text).toContain('C-GRID-UNMAPPED-ANNUAL');
 
     expect(text).not.toContain('±');
+  });
+
+  it('rounds the headline to 2 significant digits with ≈', () => {
+    render(
+      <DefaultChoicesNote
+        sensData={{ ...sample, headline_co2_kg_mid: 5_562_893 }}
+        lang="en"
+      />,
+    );
+    const text = screen.getByRole('note').textContent ?? '';
+    expect(text).toContain('≈ 5,600 t');
+    expect(text).not.toContain('5,562');
   });
 
   it('renders nothing for null / missing / empty default_choices', () => {
@@ -112,7 +124,7 @@ describe('DefaultChoicesNote', () => {
     );
     const note = screen.getByRole('note');
     expect(note.textContent).toContain('C-GRID-UNMAPPED-ANNUAL');
-    expect(note.textContent).not.toContain('E-CLASS-GAP');
+    expect(note.textContent).not.toContain('E-CLASS-T-LARGE');
   });
 
   it('renders in zh', () => {
@@ -122,12 +134,12 @@ describe('DefaultChoicesNote', () => {
     expect(text).toContain('5 个模型');
     expect(text).toContain('占主指标 CO₂ 的 58%');
     expect(text).toContain('若按小型模型估算');
-    expect(text).toContain('若按大型模型估算');
-    expect(text).toContain('主指标 −29.6%');
-    expect(text).toContain('主指标 +60.4%');
+    expect(text).toContain('若按中型类别估算');
+    expect(text).toContain('主指标 −52.2%');
+    expect(text).toContain('主指标 −39.3%');
     expect(text).toContain('电网表中碳强度最低的地区');
     expect(text).toContain('电网表中碳强度最高的地区');
-    expect(text).toContain('E-CLASS-GAP');
+    expect(text).toContain('E-CLASS-T-LARGE');
     expect(text).toContain('C-GRID-UNMAPPED-ANNUAL');
     expect(text).not.toContain('±');
   });
@@ -139,12 +151,12 @@ describe('DefaultChoicesNote', () => {
     expect(text).toContain('5 Modelle');
     expect(text).toContain('58% der CO₂-Hauptkennzahl');
     expect(text).toContain('bei Schätzung als kleine Modelle');
-    expect(text).toContain('bei Schätzung als große Modelle');
-    expect(text).toContain('Hauptkennzahl −29.6%');
-    expect(text).toContain('Hauptkennzahl +60.4%');
+    expect(text).toContain('bei Schätzung als mittlere Klasse');
+    expect(text).toContain('Hauptkennzahl −52.2%');
+    expect(text).toContain('Hauptkennzahl −39.3%');
     expect(text).toContain('niedrigsten Kohlenstoffintensität in unserer Netztabelle');
     expect(text).toContain('höchsten Kohlenstoffintensität in unserer Netztabelle');
-    expect(text).toContain('E-CLASS-GAP');
+    expect(text).toContain('E-CLASS-T-LARGE');
     expect(text).toContain('C-GRID-UNMAPPED-ANNUAL');
     expect(text).not.toContain('±');
   });

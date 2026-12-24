@@ -12,7 +12,7 @@ import { EsgExportPanel } from '../components/EsgExportPanel';
 import { HistoryViewer } from '../components/HistoryViewer';
 import { EnergyBasisNote } from '../components/EnergyBasisNote';
 import { OriginDonut } from '../components/OriginDonut';
-import { formatCO2Range, formatWaterRange } from '../lib/format';
+import { formatCO2RangeSignificant, formatWaterRangeSignificant } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { usePageData } from '../lib/outletContext';
 import { useState } from 'react';
@@ -111,35 +111,46 @@ export default function Overview() {
           />
         )}
 
-        <EnergyBasisNote lang={lang} className="mt-5" />
+        <EnergyBasisNote lang={lang} totals={totals} className="mt-5" />
 
         {/* v0.2 lifecycle + water strip — operational vs embodied vs total + water */}
-        {totals?.co2_kg_total && totals?.co2_kg_embodied && (
-          <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg-elev)] p-5">
-            <div className="text-xs font-bold uppercase tracking-widest text-[var(--accent)] mb-3">{tt.lcaTitle}</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-              <div>
-                <div className="text-xs text-[var(--text-muted)] mb-0.5">{tt.lcaOperational}</div>
-                <div className="font-mono text-[var(--text)]">{formatCO2Range(totals.co2_kg)}</div>
-              </div>
-              <div>
-                <div className="text-xs text-[var(--text-muted)] mb-0.5">{tt.lcaEmbodied}</div>
-                <div className="font-mono text-[var(--text-secondary)]">{formatCO2Range(totals.co2_kg_embodied)}</div>
-              </div>
-              <div>
-                <div className="text-xs text-[var(--accent)] mb-0.5">{tt.lcaTotal}</div>
-                <div className="font-mono text-[var(--accent)] font-semibold">{formatCO2Range(totals.co2_kg_total)}</div>
-              </div>
-              {totals.water_liters && (
+        {totals?.co2_kg_total && totals?.co2_kg_embodied && (() => {
+          const operational = formatCO2RangeSignificant(totals.co2_kg);
+          const embodied = formatCO2RangeSignificant(totals.co2_kg_embodied);
+          const total = formatCO2RangeSignificant(totals.co2_kg_total);
+          const water = totals.water_liters ? formatWaterRangeSignificant(totals.water_liters) : null;
+          return (
+            <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg-elev)] p-5">
+              <div className="text-xs font-bold uppercase tracking-widest text-[var(--accent)] mb-3">{tt.lcaTitle}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                 <div>
-                  <div className="text-xs text-[var(--text-muted)] mb-0.5">{tt.lcaWater}</div>
-                  <div className="font-mono text-[var(--accent)]">{formatWaterRange(totals.water_liters)}</div>
+                  <div className="text-xs text-[var(--text-muted)] mb-0.5">{tt.lcaOperational}</div>
+                  <div className="font-mono text-sm sm:text-base font-semibold text-[var(--text)]">{operational.range} {operational.unit}</div>
+                  <div className="font-mono text-xs text-[var(--text-muted)]">≈ {operational.mid} {operational.unit}</div>
                 </div>
-              )}
+                <div>
+                  <div className="text-xs text-[var(--text-muted)] mb-0.5">{tt.lcaEmbodied}</div>
+                  <div className="font-mono text-sm sm:text-base font-semibold text-[var(--text-secondary)]">{embodied.range} {embodied.unit}</div>
+                  <div className="font-mono text-xs text-[var(--text-muted)]">≈ {embodied.mid} {embodied.unit}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-[var(--accent)] mb-0.5">{tt.lcaTotal}</div>
+                  <div className="font-mono text-sm sm:text-base text-[var(--accent)] font-semibold">{total.range} {total.unit}</div>
+                  <div className="font-mono text-xs text-[var(--text-muted)]">≈ {total.mid} {total.unit}</div>
+                </div>
+                {water && (
+                  <div>
+                    <div className="text-xs text-[var(--text-muted)] mb-0.5">{tt.lcaWater}</div>
+                    <div className="font-mono text-sm sm:text-base text-[var(--accent)] font-semibold">{water.range} {water.unit}</div>
+                    <div className="font-mono text-xs text-[var(--text-muted)]">≈ {water.mid} {water.unit}</div>
+                  </div>
+                )}
+              </div>
+              <p className="mt-3 text-xs text-[var(--text-muted)] leading-relaxed max-w-3xl">{tt.lcaNote}</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)] leading-relaxed max-w-3xl">{tt.lcaEmbodiedCaveat}</p>
             </div>
-            <p className="mt-3 text-xs text-[var(--text-muted)] leading-relaxed max-w-3xl">{tt.lcaNote}</p>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       <DataHealthPanel data={data} manifest={manifest} nowMs={nowMs} lang={lang} />

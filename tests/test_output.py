@@ -70,20 +70,17 @@ CROSSWALK_YAML = """
   display_name: "MiniMax M2.5"
   origin: "CN"
   open_or_closed: "open"
-  energy_source: "ai_energy_score"
   assumed_region: "cn-north"
 - openrouter_slug: "openai/gpt-4o"
   display_name: "GPT-4o"
   origin: "US"
   open_or_closed: "closed"
-  energy_source: "parameter_class_fallback"
   assumed_provider: "openai"
   assumed_region: "us-east"
 - openrouter_slug: "anthropic/claude-3.5-sonnet"
   display_name: "Claude 3.5 Sonnet"
   origin: "US"
   open_or_closed: "closed"
-  energy_source: "ecologits"
   assumed_provider: "anthropic"
   assumed_region: "us-east"
 """
@@ -91,15 +88,26 @@ CROSSWALK_YAML = """
 INTENSITY_YAML = """
 models:
   - openrouter_slug: "minimax/minimax-m2.5"
+    energy_source: "ml_energy"
     wh_per_output_token: { low: 0.0008, mid: 0.0015, high: 0.003 }
-    source: "AI Energy Score v2; ASSUMPTIONS#E-MINIMAX-M2.5"
+    source: "ML.ENERGY derived"
+    source_id: "E-MLENERGY-MEASURED"
 parameter_class_fallback:
-  - max_active_params_b: 15
+  - min_total_params_b: 0
+    max_total_params_b: 40
     wh_per_output_token: { low: 0.0005, mid: 0.0012, high: 0.0025 }
-    source: "ASSUMPTIONS#E-CLASS-SMALL"
-  - max_active_params_b: 100
+    source: "test SMALL"
+    source_id: "E-CLASS-T-SMALL"
+  - min_total_params_b: 40
+    max_total_params_b: 200
+    wh_per_output_token: { low: 0.001, mid: 0.002, high: 0.006 }
+    source: "test MID"
+    source_id: "E-CLASS-T-MID"
+  - min_total_params_b: 200
+    max_total_params_b: null
     wh_per_output_token: { low: 0.002, mid: 0.005, high: 0.012 }
-    source: "ASSUMPTIONS#E-CLASS-LARGE"
+    source: "test LARGE"
+    source_id: "E-CLASS-T-LARGE"
 """
 
 CLOSED_YAML = """
@@ -288,7 +296,7 @@ def test_validate_accepts_valid_doc_and_rejects_broken_records(monkeypatch, tmp_
                 "est_output_tokens": 200000000,
                 "wh_per_output_token": {"low": 0.001, "mid": 0.002, "high": 0.003},
                 "energy_kwh": {"low": 200, "mid": 400, "high": 600},
-                "energy_source": "ai_energy_score",
+                "energy_source": "ml_energy",
                 "energy_source_id": "E-MINIMAX-M2.5",
                 "region": "us-east",
                 "carbon_intensity_gco2_kwh": 380.0,
@@ -424,7 +432,7 @@ def test_golden_file_stable_output_excluding_generated_at(monkeypatch, tmp_path)
     )
 
     # Basic presence and values
-    assert doc["methodology_version"] == "0.10.0"
+    assert doc["methodology_version"] == "0.11.0"
     assert doc["generated_at"] == "2026-06-15T00:00:00Z"
     assert doc["data_date"] == GOLDEN_DATE
     assert doc["source_citation"] == (
@@ -461,7 +469,7 @@ def test_golden_file_stable_output_excluding_generated_at(monkeypatch, tmp_path)
     mini = next(m for m in doc["models"] if "minimax" in m["slug"])
     assert mini["origin"] == "CN"
     assert mini["open_or_closed"] == "open"
-    assert mini["energy_source"] == "ai_energy_score"
+    assert mini["energy_source"] == "ml_energy"
     assert mini["grid_source"] == "annual_factor"
     assert "FALLBACK_GRID_ANNUAL" in mini["flags"]
 
