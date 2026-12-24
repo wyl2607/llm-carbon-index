@@ -1,7 +1,8 @@
 import { usePageData } from '../lib/outletContext';
 import { useI18n } from '../lib/i18n';
 import { aggregateByRegion, bestRegionScenario } from '../lib/regions';
-import { formatCO2Parts, nf } from '../lib/format';
+import { formatCO2Parts, formatSignificant, nf } from '../lib/format';
+import type { Range } from '../types';
 import { Globe, Leaf } from 'lucide-react';
 
 export default function Regions() {
@@ -11,6 +12,11 @@ export default function Regions() {
   const regions = aggregateByRegion(data.models);
   const scenario = bestRegionScenario(data.models);
   const totalMid = regions.reduce((s, r) => s + r.totalCo2Kg.mid, 0);
+  const approxCo2 = (r: Range) => {
+    const parts = formatCO2Parts(r);
+    const scale = parts.unit === 't' ? 1000 : 1;
+    return `≈ ${formatSignificant(r.mid / scale)} ${parts.unit}`;
+  };
 
   return (
     <div className="pt-8 pb-4 space-y-8">
@@ -30,13 +36,13 @@ export default function Regions() {
                 {tt.regBestBody(
                   tt.regionLabel(scenario.cleanestRegion),
                   nf(scenario.cleanestIntensity, { maximumFractionDigits: 0 }),
-                  nf(scenario.savedFraction * 100, { maximumFractionDigits: 0 }),
+                  formatSignificant(scenario.savedFraction * 100),
                 )}
               </p>
               <p className="text-xs text-[var(--text-muted)] mt-2 font-mono">
-                {formatCO2Parts(scenario.currentTotalCo2).mid} {formatCO2Parts(scenario.currentTotalCo2).unit}
+                {approxCo2(scenario.currentTotalCo2)}
                 {' → '}
-                {formatCO2Parts(scenario.shiftedTotalCo2).mid} {formatCO2Parts(scenario.shiftedTotalCo2).unit}
+                {approxCo2(scenario.shiftedTotalCo2)}
               </p>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { Search, Download, Eye } from 'lucide-react';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
 import { energySourceLabel } from '../lib/energySource';
+import { flagLabel } from '../lib/flagLabel';
 
 type SortKey = 'co2' | 'efficiency' | 'water';
 
@@ -148,7 +149,7 @@ export const ModelsTable: React.FC<Props> = ({ models, lang = 'en', onInspect, i
       key={f}
       className="badge"
     >
-      {f.replace(/_/g, ' ')}
+      {flagLabel(f, tt)}
     </span>
   );
 
@@ -325,8 +326,7 @@ export const ModelsTable: React.FC<Props> = ({ models, lang = 'en', onInspect, i
                 const effG = co2Per1kOutputTokens(m);
                 const isHighEmission = effG > 5.0;
                 const isLowEmission = effG < 0.5;
-                const isEnergyMeasured =
-                  m.energy_source === 'ai_energy_score' || m.energy_source === 'ecologits';
+                const isEnergyMeasured = m.energy_source === 'ml_energy';
                 const isGridLive = m.grid_source === 'electricity_maps_live' || m.grid_source === 'eia_live';
                 const originClass = m.origin === 'CN' ? 'badge-cn' : m.origin === 'US' ? 'badge-us' : m.origin === 'EU' ? 'badge-eu' : 'badge';
                 const displayRank = i + 1;

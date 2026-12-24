@@ -2,7 +2,7 @@ import React from 'react';
 import type { DefaultChoice, SensitivityData } from '../types';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
-import { formatCO2Parts, nf } from '../lib/format';
+import { formatCO2RangeSignificant, formatSignificant, nf } from '../lib/format';
 
 interface Props {
   sensData: SensitivityData | null;
@@ -13,12 +13,13 @@ type I18n = ReturnType<typeof useI18n>;
 
 function entryCopy(id: string, tt: I18n): { body: string; altLabels: Record<string, string> } | null {
   switch (id) {
-    case 'energy_band_gap':
+    case 'energy_unknown_size':
       return {
-        body: tt.defaultChoicesEnergyBand,
+        body: tt.defaultChoicesEnergyUnknownSize,
         altLabels: {
-          'E-CLASS-SMALL': tt.defaultChoicesEnergySmall,
-          'E-CLASS-LARGE': tt.defaultChoicesEnergyLarge,
+          'E-CLASS-T-SMALL': tt.defaultChoicesEnergySmall,
+          'E-CLASS-T-MID': tt.defaultChoicesEnergyMid,
+          'E-CLASS-T-LARGE': tt.defaultChoicesEnergyLarge,
         },
       };
     case 'unmapped_grid':
@@ -61,8 +62,8 @@ export const DefaultChoicesNote: React.FC<Props> = ({ sensData, lang = 'en' }) =
   const headline = typeof sensData.headline_co2_kg_mid === 'number'
     ? (() => {
         const mid = sensData.headline_co2_kg_mid as number;
-        const parts = formatCO2Parts({ low: mid, mid, high: mid });
-        return `${parts.mid} ${parts.unit}`;
+        const parts = formatCO2RangeSignificant({ low: mid, mid, high: mid });
+        return `≈ ${parts.mid} ${parts.unit}`;
       })()
     : '—';
 
@@ -85,7 +86,7 @@ export const DefaultChoicesNote: React.FC<Props> = ({ sensData, lang = 'en' }) =
               {copy.body}
             </p>
             <p className="text-xs text-[var(--text)] font-medium mt-1">
-              <span className="font-mono">{nf(choice.default_value, { maximumFractionDigits: 6 })} {choice.unit}</span>
+              <span className="font-mono">{formatSignificant(choice.default_value, 3)} {choice.unit}</span>
               {' · '}{tt.defaultChoicesModels(choice.models)}
               {' · '}{tt.defaultChoicesShare(nf(choice.co2_mid_share * 100, { maximumFractionDigits: 0 }))}
             </p>
@@ -93,7 +94,7 @@ export const DefaultChoicesNote: React.FC<Props> = ({ sensData, lang = 'en' }) =
               {choice.alternatives.map((alt) => (
                 <li key={alt.label}>
                   {copy.altLabels[alt.label] ?? alt.label}:{' '}
-                  <span className="font-mono">{nf(alt.value, { maximumFractionDigits: 6 })} {choice.unit}</span>
+                  <span className="font-mono">{formatSignificant(alt.value, 3)} {choice.unit}</span>
                   {' → '}
                   <span className="font-mono">{tt.defaultChoicesSwing(formatSwing(alt.swing_pct))}</span>
                 </li>

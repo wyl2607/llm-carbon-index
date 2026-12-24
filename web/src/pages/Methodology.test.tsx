@@ -16,11 +16,11 @@ const mocks = vi.hoisted(() => ({
       },
       sources: [
         {
-          id: 'E-MINIMAX-M3',
-          title: 'AI Energy Score v2',
-          publisher: 'Hugging Face / Salesforce / CMU',
-          url: 'https://huggingface.co/spaces/AIEnergyScore',
-          version: 'v2',
+          id: 'E-CLASS-T-LARGE',
+          title: 'ML.ENERGY large class',
+          publisher: 'ML.ENERGY benchmark',
+          url: 'https://arxiv.org/abs/2601.22076',
+          version: '2bdd007',
           accessed: '2026-09-22',
         },
         {
@@ -46,7 +46,7 @@ const mocks = vi.hoisted(() => ({
         by_open_closed: {},
       },
     },
-    lang: 'en' as const,
+    lang: 'en' as 'en' | 'zh' | 'de',
     sensData: null,
   },
 }));
@@ -57,20 +57,36 @@ vi.mock('../lib/outletContext', () => ({
 
 describe('Methodology page source labels', () => {
   it('marks the project-estimate label on the first source row only', () => {
-    const label = 'project estimate, not a benchmark measurement';
+    const label = 'class estimate, not a measurement of this model';
     render(<Methodology />);
 
     expect(screen.getAllByText(label)).toHaveLength(1);
-    const m3Row = screen.getByText('E-MINIMAX-M3').closest('tr')!;
+    const m3Row = screen.getByText('E-CLASS-T-LARGE').closest('tr')!;
     const gridRow = screen.getByText('C-GRID-EGRID').closest('tr')!;
     expect(within(m3Row).getByText(label)).toBeTruthy();
     expect(within(gridRow).queryByText(label)).toBeNull();
 
     const sourceRows = screen.getAllByRole('row').filter((row) =>
-      row.textContent?.includes('E-MINIMAX-M3') || row.textContent?.includes('C-GRID-EGRID'),
+      row.textContent?.includes('E-CLASS-T-LARGE') || row.textContent?.includes('C-GRID-EGRID'),
     );
     expect(sourceRows).toHaveLength(2);
     expect(within(sourceRows[0]).getByText(label)).toBeTruthy();
     expect(within(sourceRows[1]).queryByText(label)).toBeNull();
+  });
+
+  it('renders the translated formula line with class estimate or benchmark', () => {
+    for (const [lang, expected] of [
+      ['en', 'tokens × Wh per token (class estimate or benchmark)'],
+      ['zh', 'tokens × 每 token Wh（类别估算或基准实测）'],
+      ['de', 'Tokens × Wh pro Token (Klassenschätzung oder Benchmark)'],
+    ] as const) {
+      mocks.pageData.lang = lang;
+      const { container, unmount } = render(<Methodology />);
+      const text = container.textContent ?? '';
+      expect(text).toContain(expected);
+      expect(text).not.toContain('project energy estimates');
+      unmount();
+    }
+    mocks.pageData.lang = 'en';
   });
 });

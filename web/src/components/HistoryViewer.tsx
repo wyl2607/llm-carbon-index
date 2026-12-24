@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import type { TimeseriesDay } from '../types';
+import type { TooltipValueType } from 'recharts';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
-import { nf } from '../lib/format';
+import { formatSignificant } from '../lib/format';
 
 // Need at least this many days before a trend line is meaningful; below it the
 // chart is just a lonely point in an empty frame, so show a collecting-state.
@@ -78,8 +79,14 @@ export const HistoryViewer: React.FC<Props> = ({ lang = 'en' }) => {
                 </defs>
                 <CartesianGrid strokeDasharray="2 2" stroke="var(--grid-line)" />
                 <XAxis dataKey="date" tick={{fontSize:10, fill:'var(--text-muted)'}} tickLine={false} axisLine={{stroke:'var(--border)'}} />
-                <YAxis tickFormatter={v => nf(Math.round(v))} tick={{fontSize:10, fill:'var(--text-muted)'}} tickLine={false} axisLine={{stroke:'var(--border)'}} />
-                <Tooltip contentStyle={{background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:6, fontSize:12, color:'var(--text)'}} />
+                <YAxis tickFormatter={v => formatSignificant(Number(v))} tick={{fontSize:10, fill:'var(--text-muted)'}} tickLine={false} axisLine={{stroke:'var(--border)'}} />
+                <Tooltip
+                  formatter={(value: TooltipValueType | undefined) => [
+                    `≈ ${formatSignificant(Number(value) || 0)} kg`,
+                    tt.historyCo2,
+                  ] as [string, string]}
+                  contentStyle={{background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:6, fontSize:12, color:'var(--text)'}}
+                />
                 <Area type="monotone" dataKey="co2Kg" stroke="var(--accent)" strokeWidth={2.5} fill="url(#cCo2)" />
               </AreaChart>
             </ResponsiveContainer>
@@ -98,8 +105,14 @@ export const HistoryViewer: React.FC<Props> = ({ lang = 'en' }) => {
                 </defs>
                 <CartesianGrid strokeDasharray="2 2" stroke="var(--grid-line)" />
                 <XAxis dataKey="date" tick={{fontSize:10, fill:'var(--text-muted)'}} tickLine={false} axisLine={{stroke:'var(--border)'}} />
-                <YAxis tickFormatter={v => nf(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} tick={{fontSize:10, fill:'var(--text-muted)'}} tickLine={false} axisLine={{stroke:'var(--border)'}} />
-                <Tooltip contentStyle={{background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:6, fontSize:12, color:'var(--text)'}} />
+                <YAxis tickFormatter={v => formatSignificant(Number(v))} tick={{fontSize:10, fill:'var(--text-muted)'}} tickLine={false} axisLine={{stroke:'var(--border)'}} />
+                <Tooltip
+                  formatter={(value: TooltipValueType | undefined) => [
+                    `≈ ${formatSignificant(Number(value) || 0)}`,
+                    tt.historyEff,
+                  ] as [string, string]}
+                  contentStyle={{background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:6, fontSize:12, color:'var(--text)'}}
+                />
                 <Area type="monotone" dataKey="efficiency" stroke="var(--group-us)" strokeWidth={2.5} fill="url(#cEff)" />
               </AreaChart>
             </ResponsiveContainer>

@@ -12,7 +12,7 @@ import {
 import { usePageData } from '../lib/outletContext';
 import { useI18n } from '../lib/i18n';
 import { FrozenSnapshotNote } from '../components/FrozenSnapshotNote';
-import { nf, formatCO2Parts } from '../lib/format';
+import { nf, formatCO2Parts, formatCO2Range } from '../lib/format';
 import { tokens } from '../theme/tokens';
 import type { Model, Range } from '../types';
 import { TrendingDown, Sparkles } from 'lucide-react';
@@ -27,8 +27,6 @@ interface Point {
   model: Model;
 }
 
-const MEASURED_ENERGY = new Set(['ai_energy_score', 'ecologits']);
-
 function intensityMid(m: Model): number | null {
   const v = m.energy_wh_per_mtok?.mid;
   return typeof v === 'number' && v > 0 ? v : null;
@@ -41,8 +39,11 @@ function toPoint(m: Model): Point | null {
 }
 
 function isMeasured(m: Model): boolean {
-  return MEASURED_ENERGY.has(String(m.energy_source));
+  return m.energy_source === 'ml_energy';
 }
+
+// A frontier needs at least two capability-scored benchmark-measured models.
+const MIN_FRONTIER_POINTS = 2;
 
 export default function Frontier() {
   const { data, lang } = usePageData();
@@ -57,9 +58,12 @@ export default function Frontier() {
     const measured: Point[] = [];
     const fallback: Point[] = [];
     for (const p of pts) {
-      if (p.model.on_frontier) frontier.push(p);
-      else if (isMeasured(p.model)) measured.push(p);
-      else fallback.push(p);
+      if (isMeasured(p.model)) {
+        measured.push(p);
+        if (p.model.on_frontier) frontier.push(p);
+      } else {
+        fallback.push(p);
+      }
     }
     // Frontier envelope: connect points left→right (capability ascending).
     frontier.sort((a, b) => a.x - b.x);
@@ -84,6 +88,7 @@ export default function Frontier() {
   // re-derive the percentage against the same operational total.
   const headline = useMemo(() => {
     if (!fleet) return null;
+    if (measuredPts.length === 0) return null;
     if (!includeLowConf) {
       return { co2: fleet.avoidable_co2_kg, pct: fleet.avoidable_pct_of_total, included: fleet.models_included };
     }
@@ -108,17 +113,29 @@ export default function Frontier() {
       high: total.high > 0 ? co2.high / total.high : 0,
     };
     return { co2, pct, included: fleet.models_included + n };
-  }, [fleet, includeLowConf, data.models, data.totals]);
+  }, [fleet, includeLowConf, data.models, data.totals, measuredPts.length]);
 
-  if (!fleet || frontierPts.length + measuredPts.length + fallbackPts.length === 0) {
+  const hasMeasuredModel = data.models.some(isMeasured);
+  const emptyState = !hasMeasuredModel
+    ? tt.frNoMeasured
+    : measuredPts.length < MIN_FRONTIER_POINTS
+      ? tt.frNoCapability
+      : !fleet || frontierPts.length + measuredPts.length + fallbackPts.length === 0
+        ? tt.frUnavailable
+        : null;
+
+  if (emptyState) {
     return (
       <div className="pt-8 pb-4 space-y-4">
         <h1 className="text-3xl sm:text-4xl font-black tracking-[-0.02em]">{tt.frTitle}</h1>
         <p className="text-[var(--text-secondary)] max-w-3xl">{tt.frIntro}</p>
-        <div className="card p-6 text-sm text-[var(--text-muted)]">{tt.frUnavailable}</div>
+        <div className="card p-6 text-sm text-[var(--text-secondary)] leading-relaxed border-[var(--accent-border)] bg-[var(--accent-bg)]">
+          {emptyState}
+        </div>
       </div>
     );
   }
+  if (!fleet) return null;
 
   const pctOf = (r: Range, k: keyof Range) => nf(r[k] * 100, { maximumFractionDigits: 1 });
 
@@ -175,7 +192,6 @@ export default function Frontier() {
         </section>
       )}
 
-      {/* Scatter */}
       <section className="card p-6">
         <div className="flex items-center gap-2 mb-4">
           <Sparkles size={18} className="text-[var(--text-secondary)]" />
@@ -270,7 +286,7 @@ function FrontierTooltip({ active, payload, tt }: TooltipProps) {
           <div>{tt.frHoverGap}: <span className="font-mono">{nf(gap.mid * 100, { maximumFractionDigits: 0 })}% ({nf(gap.low * 100, { maximumFractionDigits: 0 })}–{nf(gap.high * 100, { maximumFractionDigits: 0 })}%)</span></div>
         )}
         {av && av.mid > 0 && (
-          <div>{tt.frHoverAvoidable}: <span className="font-mono">{formatCO2Parts(av).mid} {formatCO2Parts(av).unit}</span></div>
+          <div>{tt.frHoverAvoidable}: <span className="font-mono">{formatCO2Range(av)}</span></div>
         )}
         {m.frontier_reference_slug && (
           <div>{tt.frHoverReference}: <span className="font-mono">{m.frontier_reference_slug}</span></div>

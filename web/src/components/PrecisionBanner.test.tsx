@@ -43,7 +43,7 @@ describe('Phase 6F estimation-tier honesty (PrecisionBanner)', () => {
     const p = sample.totals.precision!;
     const energyPct = (p.energy_measured_fraction * 100).toFixed(0);
     const gridPct = (p.grid_live_fraction * 100).toFixed(0);
-    expect(banner.textContent).toMatch(new RegExp(`${energyPct}% of tokens use a model-specific energy estimate`));
+    expect(banner.textContent).toMatch(new RegExp(`${energyPct}% of tokens use benchmark-measured energy`));
     expect(banner.textContent).toMatch(new RegExp(`${gridPct}% live grid`));
   });
 
@@ -63,8 +63,28 @@ describe('Phase 6F estimation-tier honesty (PrecisionBanner)', () => {
       />,
     );
     const banner = screen.getByRole('note');
-    expect(banner.textContent).toMatch(/70% of tokens use a model-specific energy estimate/);
+    expect(banner.textContent).toMatch(/70% of tokens use benchmark-measured energy/);
     expect(banner.textContent).toMatch(/60% live grid/);
+  });
+
+  it('shows <1% instead of 0% for a small measured energy share', () => {
+    render(
+      <PrecisionBanner
+        precision={{
+          energy_measured_fraction: 0.003764,
+          energy_class_fallback_fraction: 0.996236,
+          grid_live_fraction: 0.6,
+          grid_annual_fallback_fraction: 0.4,
+          models_measured: 1,
+          models_total: 50,
+          grid_live_models: 1,
+        }}
+        lang="en"
+      />,
+    );
+    const banner = screen.getByRole('note');
+    expect(banner.textContent).toMatch(/<1% of tokens use benchmark-measured energy/);
+    expect(banner.textContent).not.toMatch(/0% of tokens/);
   });
 
   it('renders nothing when precision is absent (backward compatible)', () => {
