@@ -8,12 +8,12 @@ Dieses Dokument skizziert die Prinzipien, die verwendet werden, um sicherzustell
 
 Es gibt eine fundamentale Informationslücke zwischen Open-Weights-Modellen und proprietären „Closed“-Modellen.
 
-- **Open Models**: Die Energieintensität beruht auf modellspezifischen Projektschätzungen (orientiert an AI Energy Score [E-METHOD], keine direkten Messungen) oder bekannten Parameterzahlen und Architekturen.
-- **Closed Models**: Energieintensität wird mit EcoLogits-Klassen-Annahmen modelliert [E-METHOD, A3], die breitere Unsicherheitsbänder einbeziehen, um nicht offengelegte Parameterzahlen, Hardware und Anlageneffizienz zu berücksichtigen.
+- **Open Models**: Die Energieintensität nutzt eine direkte ML.ENERGY-Benchmark-Messung (`ml_energy`, sechs Modelle; in einer Benchmark-Umgebung gemessen, nicht beim Provider), wo eine vorliegt, sonst eine Schätzung nach Gesamtparameterklasse (E-CLASS-T-*).
+- **Closed Models**: Closed-Modelle nutzen dieselben Gesamtparameter-Klassenbänder; ist die Parameterzahl nicht offengelegt, wird die Zeile der größten Klasse zugeordnet (E-CLASS-T-LARGE, Flag `UNKNOWN_SIZE_ASSUMED_LARGE`), und sie trägt die breitere Klassenunsicherheit sowie `CLOSED_MODEL_ASSUMED` für die angenommene Anlagenregion/-PUE [A3].
 
 **Fairness-Regeln:**
 - **Bereiche, nicht Mittelpunkte**: Alle Modell-übergreifenden Vergleiche **MÜSSEN** den vollen `{low, mid, high}`-Bereich verwenden. Ranking oder Sortierung nach einem einzelnen Mittelwert ist verboten, da dies falsche Präzision erzeugt.
-- **Absichtliche Breite**: Closed-Model-Bereiche sind absichtlich breiter, um ihre Opazität widerzuspiegeln.
+- **Absichtliche Breite**: Zeilen mit nicht offengelegter Größe oder Serverdetails tragen das breiteste vertretbare Klassenband, um ihre Opazität widerzuspiegeln.
 - **Mittelwert-Ranking-Einschränkung**: Ein Closed-Modell darf niemals allein auf Basis eines Mittelwert-Vergleichs als „besser“ als ein Open-Modell gerankt werden, wenn sich ihre Bereiche signifikant überlappen.
 
 ## 2. Tokenizer-Nicht-Vergleichbarkeit (L-TOKENIZER)

@@ -26,7 +26,7 @@ origin neutrality, rank stability under alternative assumptions) are in
 ```
 total_tokens (OpenRouter rankings-daily)
    └─ × 0.20  ──────────────▶ est_output_tokens          [A2, 80:20 input:output]
-        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; project estimates]
+        └─ × wh_per_output_token (Range) ─▶ energy_Wh     [E-series; ML.ENERGY-derived]
              └─ / 1000 ─────────────────▶ energy_kWh      [Wh→kWh guard]
                   └─ × PUE ──────────────▶ facility_kWh   [A4, default 1.2]
                        └─ × grid_gCO2/kWh ▶ gCO2           [C-GRID-* / Electricity Maps live]
@@ -58,24 +58,100 @@ full-lifecycle figure. These changes raise the central estimate and *widen* the
 band — multiple independent uncertainties multiplied endpoint-wise compound into a
 deliberately conservative envelope (see §4).
 
+## 2a. Energy intensity basis (methodology 0.11.0)
+
+**What changed and why.** Methodology 0.11.0 replaces the earlier energy basis, which
+consisted of project estimates that could not be reproduced. Energy per output token
+is now derived from the ML.ENERGY benchmark: measured GPU energy on H100/B200 with
+vLLM across many concurrency levels (arXiv:2601.22076, arXiv:2505.06371), pinned to
+leaderboard commit `2bdd007`. "Measured" here means measured in a benchmark
+environment, not at the provider.
+
+**Per-model rule.** For each model, **mid** is the most efficient configuration whose
+median inter-token latency is ≤ 50 ms, median over GPU types; **low** is the most
+efficient at ≤ 100 ms; **high** is the least efficient configuration with maximum
+batch setting ≤ 8 (a stand-in for low utilisation).
+
+**Derivation of `wh_per_output_token`.** `pipeline.energy_evidence` computes each
+Wh per output token once as `Wh = GPU J per output token / 3600 × overhead_factor`,
+where `overhead_factor` is 1.43 (low) or 1.57 (mid, high) from E-OVERHEAD-GOOGLE.
+The resulting values are whole-server IT energy including the server overhead
+factor and excluding only PUE; the pipeline uses them as-is and does not apply the
+factor again.
+
+**Classes by total parameters.** Models are grouped by **total** parameters, not
+active parameters: E-CLASS-T-SMALL (≤ 40B, 11 families), E-CLASS-T-MID (40–200B,
+3 families), E-CLASS-T-LARGE (> 200B, 5 families). A class mid is the median of
+families; its low/high are the extremes of families — an **envelope, not a confidence
+interval**. Values are Wh per output token of **whole-server IT energy including the
+server overhead factor, before PUE**:
+
+| Class | Total params | Families | low | mid | high |
+|---|---|---|---|---|---|
+| E-CLASS-T-SMALL | ≤ 40B | 11 | 0.0000126 | 0.0000571 | 0.000753 |
+| E-CLASS-T-MID | 40–200B | 3 | 0.0000174 | 0.000184 | 0.00230 |
+| E-CLASS-T-LARGE | > 200B | 5 | 0.0000953 | 0.000571 | 0.0150 |
+
+Undisclosed size is assigned to E-CLASS-T-LARGE by assumption, with flag
+`UNKNOWN_SIZE_ASSUMED_LARGE`.
+
+**Direct measurements vs class estimates.** Exactly six models have a direct
+measurement (`energy_source: ml_energy`, source id E-MLENERGY-MEASURED): gpt-oss-20b,
+gpt-oss-120b, Qwen3-235B-A22B, Qwen3-Coder-480B, Gemma 3 27B and Llama 3.1 8B.
+Everything else uses a class estimate (`parameter_class_fallback`). On 2026-12-22
+none of the 50 published models has a direct measurement.
+
+**Server overhead.** E-OVERHEAD-GOOGLE applies a factor of 1.43 (low: accelerator +
+CPU/DRAM) and 1.57 (mid, high: plus idle machines) once to GPU energy per output
+token when deriving `wh_per_output_token` in `pipeline.energy_evidence`; the
+pipeline energy chain does not multiply by it again. It comes from Google,
+arXiv:2508.15734 Table 1 (0.14 accelerator, 0.06 CPU+DRAM, 0.02 idle; a separate
+0.02 for data-centre overhead is PUE and is **not** included because the pipeline
+applies PUE itself). Google's fleet ratio applied to other providers is an
+assumption. This factor replaces the separate idle term.
+
+**Prefill.** The prefill factor stays 0.1 / 0.2 / 0.3 (E-PREFILL). DeepSeek's official
+disclosure (E-FLEET-DEEPSEEK) implies 0.20 in node time, including 56% cache hits:
+a time proxy, not an energy measurement. The benchmark's per-output-token energy
+already includes its own prompts, so applying the factor double counts somewhat
+(biased high, size unknown).
+
+**Cross-check and known limit.** DeepSeek's fleet (226.75 nodes on average, 168B output
+and 608B input tokens a day), if a node draws no more than 10.2 kW (assumption), uses
+at most about 1.19 J per output token including prompts. The arithmetic for the new
+LARGE mid is **0.000571 Wh = 2.06 J** per output token; prompts add
+**0.2 × 608/168 × 2.06 = 1.49 J**, for **3.55 J** total — about **3×** the 1.19 J
+bound. The new value may still be high for highly optimised providers.
+
+**Retired basis (history).** Before 0.11.0, energy values were project estimates
+labelled as not reproducible, and parameter classes were keyed on active parameters
+with an added 15–30B gap band (added in 0.9.0; see the historical entry in §6 and
+CHANGELOG). AI Energy Score is no longer used for values: it uses a fixed single
+request with 10 output tokens and has inconsistent rows for models over 80 GB.
+
+**Embodied and water caveat.** Embodied carbon (C-EMBODIED) is a fixed ratio of
+operational CO₂, so it falls with it. Hardware does not become cheaper to make, so
+that fall is probably an artefact. Water scales with energy.
+
 ## 3. Assumptions (full registry in `ASSUMPTIONS.md`)
 
 | ID | What | Value | Source |
 |---|---|---|---|
-| A1 | Model subset (MVP) | OpenRouter top open models with project energy estimates + 1–2 closed via EcoLogits | `model_crosswalk.yaml` |
+| A1 | Model subset (MVP) | OpenRouter top open + closed models; direct ML.ENERGY measurement (`ml_energy`) where one of six models exists, else total-parameter class estimate | `model_crosswalk.yaml` |
 | A2 | Input:output token ratio | 80:20 → `est_output_tokens = total × 0.20`; input = total − output | OpenRouter usage study (refine) |
 | A3 | DC region per model | one assumed region/provider; closed = `CLOSED_MODEL_ASSUMED` | DC-series |
 | A4 | PUE | **band 1.1 / 1.25 / 1.56** (was flat 1.2) | Uptime Institute 2024 / Google |
-| E-PREFILL | Input-token energy | `α·wh_out`, α = 0.1 / 0.2 / 0.3 | arXiv:2507.11417, 2512.03024 |
+| E-PREFILL | Input-token energy | `α·wh_out`, α = 0.1 / 0.2 / 0.3; double counts the benchmark prompts somewhat | arXiv:2507.11417, 2512.03024; E-FLEET-DEEPSEEK |
+| E-OVERHEAD-GOOGLE | Server overhead factor | 1.43 low; 1.57 mid/high (replaces separate idle term); applied once in `pipeline.energy_evidence`, already in `wh_per_output_token` | Google arXiv:2508.15734 Table 1 |
 | C-EMBODIED | Embodied carbon | `op × {0.28,0.39,0.54}` (≈22–35 % of total) | BLOOM LCA; arXiv:2508.06524, 2501.15829 |
 | W-WATER | Water (L/kWh) | on-site 0.3/0.9/1.8 + off-site EWIF 2.0/3.14/4.35 | Li et al. arXiv:2304.03271 |
-| E-CLASS-* | Param-class fallback Wh/token | small 0.0005–0.0012–0.0025; large 0.002–0.005–0.012 | Project bands informed by AI Energy Score + EcoLogits |
-| E-{model} | Per-model Wh/token | e.g. closed Claude-class 0.0025–0.006–0.015 (widest) | per-model entries |
+| E-CLASS-T-* | Total-parameter fallback Wh/token (whole-server IT energy incl. overhead, before PUE) | SMALL ≤40B 0.0000126/0.0000571/0.000753; MID 40–200B 0.0000174/0.000184/0.00230; LARGE >200B 0.0000953/0.000571/0.0150 (family envelope, not CI) | ML.ENERGY Leaderboard, commit 2bdd007 |
+| E-MLENERGY-MEASURED | Direct benchmark Wh/token | six models (`ml_energy`), benchmark environment not provider | ML.ENERGY arXiv:2601.22076, 2505.06371 |
 | C-GRID-* | Annual grid factors (gCO₂/kWh) | us-east 380 (EPA eGRID2022), europe-west 230 (Ember 2024), cn-north 537 (Ember 2023), eu-27 242, default 400 | EPA / Ember |
 
-The per-query energy literature spans **~0.3 Wh (Google) to ~1.8–7 Wh
-(EcoLogits)** depending on assumptions (E-METHOD); our ranges are deliberately
-wide to span that disagreement.
+These ranges are deliberately wide: a class low/high is the extremes of its
+families, not a confidence interval. AI Energy Score is no longer used for values
+(fixed single request, 10 output tokens, inconsistent rows over 80 GB).
 
 ## 4. Uncertainty handling (read this before trusting any number)
 
@@ -85,24 +161,26 @@ simple: a Range × positive scalar scales each endpoint; a Range × Range
 multiplies endpoint-wise.
 
 **This `{low, mid, high}` band is a CONSERVATIVE ENDPOINT BAND, not a
-statistical confidence interval.** It expresses the spread of defensible
+statistical confidence interval.** For the E-CLASS-T-* bands, low and high are the
+extremes of families within the class, so they are an envelope, not a confidence
+interval either. It expresses the spread of defensible
 assumptions, not a probability distribution. We do not claim a 95% CI or any
 probabilistic coverage — to do so would imply data we do not have (especially
 for closed models). A bare point number anywhere in the JSON or UI is a bug.
 
 ### 4a. Estimation-tier precision (`totals.precision`, methodology v0.3.0)
 
-The headline rests on these project energy estimates; the historical field names below do not mean the energy was directly measured.
+The headline rests on energy derived from the ML.ENERGY benchmark; the historical field names below do not mean the energy was measured at the provider.
 
 Beyond the uncertainty *band*, we also publish what **tier of input** each number
 rests on. Every row already carries an `energy_source`
-(`ai_energy_score` / `ecologits` → a model-specific project estimate; `parameter_class_fallback`
-→ a parameter-class guess) and a `grid_source`
+(`ml_energy` → a direct benchmark measurement in the ML.ENERGY environment;
+`parameter_class_fallback` → a total-parameter class estimate) and a `grid_source`
 (`electricity_maps_live` → live grid intensity; `annual_factor` → an annual
 average). `totals.precision` aggregates these flags into four fractions:
 
-- **`energy_measured_fraction`** — historical field name for the share of modeled traffic whose energy uses a model-specific project estimate (informed by AI Energy Score or EcoLogits), and its complement
-  **`energy_class_fallback_fraction`** (parameter-class fallback). The two sum to 1.0.
+- **`energy_measured_fraction`** — historical field name for the share of modeled traffic whose energy uses a direct benchmark measurement (`ml_energy`), and its complement
+  **`energy_class_fallback_fraction`** (total-parameter class fallback). The two sum to 1.0. "Measured" means measured in the benchmark environment, not at the provider. On 2026-12-22 this share is 0.0: none of the 50 published models has a direct measurement.
 - **`grid_live_fraction`** — share whose grid intensity came from live Electricity
   Maps, and its complement **`grid_annual_fallback_fraction`** (annual table). The
   two sum to 1.0. (L2 note: currently 0.0 for published series — see §11a.)
@@ -110,7 +188,8 @@ average). `totals.precision` aggregates these flags into four fractions:
 These fractions are **token-weighted by `total_tokens`**, not count-weighted, and
 computed over the modeled rows only (the `other`/uncovered aggregate is excluded).
 Token-weighting is deliberate: it shows how much of the published footprint rests
-on model-specific estimates versus parameter-class bands, and neither is a measurement —
+on direct benchmark measurements versus parameter-class bands, and even a direct
+measurement is a benchmark value, not a provider measurement —
 a single high-traffic fallback model matters far more than several tiny model-specific rows. A
 count companion (`models_measured` / `models_total`, `grid_live_models`) is also
 published for legible UI copy. This block introduces **no new sourced numbers**;
@@ -141,8 +220,12 @@ source text (the gate caps claim length).
   provider's own tokenizer and are **not directly comparable** across rows; any
   cross-model token sum or per-token efficiency carries this caveat.
 - **Closed-model opacity.** Parameters, hardware, and DC locations are
-  undisclosed; closed rows use EcoLogits-class assumptions, the widest ranges,
-  and the `CLOSED_MODEL_ASSUMED` flag.
+  undisclosed; closed rows use the same total-parameter class bands, with
+  undisclosed size assumed to be the largest class (`UNKNOWN_SIZE_ASSUMED_LARGE`),
+  and carry the `CLOSED_MODEL_ASSUMED` flag.
+- **Embodied and water.** Embodied carbon is a fixed ratio of operational CO₂, so
+  it falls with operational CO₂; hardware does not become cheaper to make, so that
+  fall is probably an artefact. Water scales with energy.
 - **Grid timing.** Annual factors are averages; real-time intensity swings
   widely by hour/fuel mix. Live Electricity Maps is preferred; the annual table
   is the labelled fallback (`grid_source`).
@@ -160,26 +243,32 @@ CO₂ mid. `sensitivity.json` (`default_choices`) reports, for each, how many
 models use it, what fraction of the headline CO₂ mid they carry, and the
 headline mid if ONLY that default were swapped for an alternative:
 
-- **`energy_band_gap` (`E-CLASS-GAP`)** — 15–30B active-parameter fallback band,
-  default 0.00245 Wh/output token. On 2026-12-21, 5 models, 57.98 % of the
-  headline mid. Swapping only these rows to `E-CLASS-SMALL` (0.0012) gives
-  19,292,489 kg (−29.6 %); to `E-CLASS-LARGE` (0.005) gives 43,932,525 kg
-  (+60.4 %).
+- **`energy_unknown_size` (`E-CLASS-T-LARGE`)** — largest total-parameter class
+  band, assumed for models whose size is undisclosed; alternatives are
+  `E-CLASS-T-MID` and `E-CLASS-T-SMALL`. This entry replaced `energy_band_gap`
+  in methodology 0.11.0.
 - **`unmapped_grid` (`C-GRID-UNMAPPED-ANNUAL`)** — annual grid factor for
-  slugs absent from the crosswalk, default 400 gCO₂/kWh. On 2026-12-21, 23
-  models, 20.13 % of the headline mid. Swapping only these rows to the lowest
-  region (227) gives 25,012,044 kg (−8.7 %); to the highest region (678) gives
-  31,231,464 kg (+14.0 %).
+  slugs absent from the crosswalk, default 400 gCO₂/kWh. On 2026-12-21 (under
+  the pre-0.11.0 energy basis), 23 models, 20.13 % of the headline mid; swapping
+  only these rows to the lowest region (227) gave 25,012,044 kg (−8.7 %), to the
+  highest region (678) gave 31,231,464 kg (+14.0 %).
 
-Before 0.9.0/0.10.0 the behaviour differed: 15–30B gap models fell into
-`E-CLASS-LARGE` instead of the bracketed `E-CLASS-GAP` band, and unmapped
-slugs borrowed the US-East live grid factor instead of the annual unmapped
-range. Methodology inputs now fail closed: an unreadable or malformed list
-(crosswalk, closed models, vendor claims), a missing, unreadable, malformed,
-empty, or non-dict-item annual grid factor table, a region missing from that
-table with no default row, or a missing methodology factor stops the run instead
-of silently falling back to empty/default values.
+**Historical (before 0.11.0):** `energy_band_gap` (`E-CLASS-GAP`) was the
+15–30B active-parameter fallback band, default 0.00245 Wh/output token. On
+2026-12-21, 5 models, 57.98 % of the headline mid; swapping only these rows to
+`E-CLASS-SMALL` (0.0012) gave 19,292,489 kg (−29.6 %); to `E-CLASS-LARGE` (0.005)
+gave 43,932,525 kg (+60.4 %). It was removed in 0.11.0.
 
+Before 0.9.0/0.10.0 the behaviour differed: 15–30B gap models fell into the old
+large class instead of a bracketed gap band, and unmapped slugs borrowed the
+US-East live grid factor instead of the annual unmapped range. Before 0.11.0,
+energy bands were keyed on active parameters and built from project estimates;
+0.11.0 uses total-parameter classes derived from ML.ENERGY. Methodology inputs
+now fail closed: an unreadable or malformed list (crosswalk, closed models,
+vendor claims), a missing, unreadable, malformed, empty, or non-dict-item annual
+grid factor table, a region missing from that table with no default row, or a
+missing methodology factor stops the run instead of silently falling back to
+empty/default values.
 ## 7. EU Context & ESG Reporting Relevance (CSRD / EU Taxonomy)
 
 This project aligns with emerging European sustainability frameworks:
@@ -224,7 +313,7 @@ in `README.md`.
   `source_citation` and shown in the UI (L-OR-CITATION).
 - Grid intensity: EIA hourly (PJM/us-east when EIA_API_KEY present) + Electricity Maps (live) + Ember / EPA eGRID (annual fallback),
   recorded per row via `grid_source`.
-- Energy: project estimates informed by Hugging Face **AI Energy Score** + **EcoLogits** (E-METHOD).
+- Energy: ML.ENERGY benchmark (`arXiv:2601.22076`, `arXiv:2505.06371`, pinned commit `2bdd007`), derived per-model or total-parameter class values including the Google server overhead factor, before PUE (`arXiv:2508.15734`, E-OVERHEAD-GOOGLE).
 
 ## 11. Reproduce & verify
 
@@ -255,6 +344,8 @@ Methodology or output-schema affecting changes (Phase 6J-class: new required fie
 1. Bump `METHODOLOGY_VERSION` appropriately.
 2. Regenerate the affected `data/output/history/{D}.json` *and* its `data/raw/snapshots/{D}/` in the *same commit*.
 
+`uv run python -m pipeline.regenerate` performs the regeneration offline. The full-history comparison for 0.11.0 is in `docs/evidence/energy-0.11.0/` (`comparison.md`, `comparison.csv`, `compare.py`).
+
 `make verify` (and the explicit guard in `pipeline/verify.py:verify_date`) will fail on version mismatch because `_strip_volatile` removes only `generated_at` and the full doc (incl. `methodology_version`) is compared. This rule is the enforcement mechanism — goldens always describe the version that produced them.
 
 ## 12. Related work & literature positioning
@@ -265,7 +356,7 @@ Luccioni et al. (2023), in the BLOOM full-lifecycle assessment, produced the fir
 
 Faiz et al. (2023) presented LLMCarbon, an end-to-end operational-plus-embodied projection model for dense and MoE architectures that achieved ~8 % validation error against measured workloads, with embodied shares of 24–35 % [3]. The present effort is narrower—focused on inference flow and real-time public rankings—and is therefore complementary; a hybrid cross-validation between the two frameworks is identified as a future opportunity.
 
-Hugging Face's AI Energy Score offers a standardized, CodeCarbon-backed inference energy benchmark [4]; the project's E-series values are estimates and cannot be reproduced from its published data. EcoLogits supplies an independent GenAI API inference estimator used as the E-METHOD baseline and for closed-model coverage [5]. CodeCarbon is the common local measurement substrate underlying several of the cited benchmarks [6].
+Hugging Face's AI Energy Score offers a standardized, CodeCarbon-backed inference energy benchmark [4], but it is no longer used for this project's values: it uses a fixed single request with 10 output tokens and has inconsistent rows for models over 80 GB. EcoLogits supplies an independent GenAI API inference estimator [5], but it is not a value source here. Methodology 0.11.0 derives energy from the ML.ENERGY Leaderboard [13]: measured GPU energy on H100/B200 with vLLM across many concurrency levels. CodeCarbon is the common local measurement substrate underlying several of the cited benchmarks [6].
 
 Jegham et al. (2025) benchmarked energy, water and carbon across more than thirty models under realistic infrastructure conditions and documented that long-prompt workloads can exceed 30+ Wh per query [7]. Their findings directly motivate the deliberately wide uncertainty ranges adopted throughout this estimation pipeline.
 
@@ -275,10 +366,10 @@ The table below positions this project against the three openly documented tools
 
 | Project | What it estimates | Energy basis | How this project differs |
 | --- | --- | --- | --- |
-| **This project** (LLM Carbon Index) | CO₂ of OpenRouter-visible LLM inference, per model per day; operational headline plus full-lifecycle total | Token counts from OpenRouter rankings × project-estimated Wh per output token or parameter-class fallback, plus a prefill term; PUE band → grid intensity; amortised embodied term added in v0.2 | — |
+| **This project** (LLM Carbon Index) | CO₂ of OpenRouter-visible LLM inference, per model per day; operational headline plus full-lifecycle total | Token counts from OpenRouter rankings × ML.ENERGY-derived Wh per output token (direct benchmark for six models, else total-parameter class), including the server overhead factor, plus a prefill term; PUE band → grid intensity; amortised embodied term added in v0.2 | — |
 | **ML CO2 Impact** [10] | Carbon emitted by an ML/compute experiment specified as hardware type, hours used, cloud provider and region [10] | Power × runtime × grid carbon intensity; the calculator states that it does **not** apply data-center PUE, and it defaults to yearly/static grid averages [10] | Inputs are token volumes for live inference traffic, not GPU-hours for one experiment; reports `{low, mid, high}` ranges rather than a single raw/offset pair; includes an amortised embodied term (ML CO2 Impact's embodied treatment is not documented); uses live Electricity Maps/EIA grid data when keys are present instead of only static averages |
-| **AI Energy Score** [4][11] | Relative GPU energy efficiency of AI models on standardized tasks, in Wh per 1,000 queries, summarized as a 1–5 star tier [11] | Benchmarked on NVIDIA H100 with CodeCarbon; the score uses GPU energy only, with CPU/RAM and PUE listed as separate terms to add [11] | Estimates CO₂ for live OpenRouter traffic per model/day rather than benchmarking a model in isolation; reports uncertainty ranges instead of a star tier; includes an amortised embodied term (the score covers GPU energy only); applies a grid carbon factor, which the score itself does not estimate |
-| **EcoLogits** [5][12] | Environmental impacts of a generative-AI inference request — energy, carbon and water, usage plus embodied [12] | Parametric GPU-energy model fitted to the ML.ENERGY Leaderboard (active parameters, batch size), plus server energy and PUE; country-level average electricity-mix factors; embodied impacts via BoaviztAPI [12] | Also per request, but this project aggregates OpenRouter-visible traffic per model/day across providers; uses EcoLogits-class assumptions as closed-model anchors; applies its own PUE band, live/annual grid fallback and embodied ratio. Both report ranges; the aggregation and grid treatment differ, and EcoLogits grid factors are country averages rather than real-time [12] |
+| **AI Energy Score** [4][11] | Relative GPU energy efficiency of AI models on standardized tasks, in Wh per 1,000 queries, summarized as a 1–5 star tier [11] | Benchmarked on NVIDIA H100 with CodeCarbon; the score uses GPU energy only, with CPU/RAM and PUE listed as separate terms to add [11] | Not a value source in this project since 0.11.0 (fixed single request, 10 output tokens, inconsistent rows over 80 GB). Estimates CO₂ for live OpenRouter traffic per model/day; reports uncertainty ranges instead of a star tier; includes an amortised embodied term and a grid carbon factor |
+| **EcoLogits** [5][12] | Environmental impacts of a generative-AI inference request — energy, carbon and water, usage plus embodied [12] | Parametric GPU-energy model fitted to the ML.ENERGY Leaderboard (active parameters, batch size), plus server energy and PUE; country-level average electricity-mix factors; embodied impacts via BoaviztAPI [12] | Not an energy value source in this project since 0.11.0. Also per request, but this project aggregates OpenRouter-visible traffic per model/day across providers; applies its own total-parameter class bands, PUE band, live/annual grid fallback and embodied ratio. Both report ranges; the aggregation and grid treatment differ, and EcoLogits grid factors are country averages rather than real-time [12] |
 
 ## 13. References
 
@@ -290,10 +381,11 @@ The table below positions this project against the three openly documented tools
 [6] CodeCarbon. https://github.com/mlco2/codecarbon
 [7] Jegham et al. (2025). How Hungry is AI? Benchmarking Energy, Water, and Carbon Footprint of LLM Inference. https://arxiv.org/abs/2505.09598
 [8] Li et al. (2023). Making AI Less "Thirsty": Water Footprint of LLMs. https://arxiv.org/abs/2304.03271
-[9] Google (2025). AI and Energy: A Technical Note on Inference Energy. https://arxiv.org/abs/2508.15734
+[9] Elsworth et al. (2025). Measuring the environmental impact of delivering AI at Google Scale. https://arxiv.org/abs/2508.15734
 [10] Lacoste, Luccioni, Schmidt, Dandres (2019). Quantifying the Carbon Emissions of Machine Learning — ML CO2 Impact. https://mlco2.github.io/impact/
 [11] Hugging Face AI Energy Score documentation. https://huggingface.github.io/AIEnergyScore/
 [12] EcoLogits methodology: Environmental Impacts of LLM Inference. https://ecologits.ai/latest/methodology/llm_inference/
+[13] ML.ENERGY Leaderboard. https://arxiv.org/abs/2601.22076; https://arxiv.org/abs/2505.06371 (pinned leaderboard commit 2bdd007)
 
 ## 14. Literature cross-validation & citations (Phase 6P)
 
@@ -317,22 +409,22 @@ An anchor with missing, nonpositive, or invalid `query_output_tokens` has `statu
 
 ### Why the harness matters
 Literature numbers differ for well-understood reasons:
-- BLOOM (Luccioni et al. arXiv:2211.02001 / JMLR 2023) is all-in (dynamic + idle + embodied) on a 176 B dense model on French grid hardware; our operational per-token ranges deliberately exclude persistent idle, producing a comparable but narrower figure.
-- Google Gemini report (arXiv:2508.15734, Aug 2025) reports a low median text-prompt value (0.24 Wh) on highly optimized serving stacks; our closed-model rows use wide `parameter_class_fallback` bands precisely because parameters, hardware, and DC efficiency are undisclosed.
+- BLOOM (Luccioni et al. arXiv:2211.02001 / JMLR 2023) is all-in (dynamic + idle + embodied) on a 176 B dense model on French grid hardware; this project has no separate idle term — server overhead (E-OVERHEAD-GOOGLE) includes idle machines in its mid/high values, and embodied carbon is a separate ratio term — so the comparison is close but not identical.
+- Google Gemini report (arXiv:2508.15734, Aug 2025) reports a low median text-prompt value (0.24 Wh) on highly optimized serving stacks; our closed-model rows use total-parameter class bands (`E-CLASS-T-*`) because parameters, hardware, and DC efficiency are undisclosed.
 - Jegham et al. (arXiv:2505.09598) document both short-query (0.42 Wh) and long-prompt extremes (29 Wh). Our harness uses a typical-query scaling factor; long-prompt outliers are expected to flag and are surfaced for readers.
 - Strubell et al. (arXiv:1906.02243) established the original call for energy reporting that this work extends from training to public inference traffic.
 - LLMCarbon / Faiz et al. (arXiv:2309.14393) supplied end-to-end modeling precedent (operational + embodied) whose 24–35 % embodied share informed C-EMBODIED.
-- HF AI Energy Score and EcoLogits inform the project-estimated E-series; the literature harness provides an external sanity layer rather than replacing them.
+- The E-series is derived from the ML.ENERGY benchmark and total-parameter classes; AI Energy Score and EcoLogits are no longer value sources. The literature harness provides an external sanity layer rather than replacing the values.
 
 Out-of-band verified anchors are retained in `validation.json` and can be inspected on every run. They are design signals (e.g. "our conservative closed fallback exceeds a vendor's reported median") rather than failures. The harness runs in the test suite (`pytest tests/test_literature_anchors.py`) and can be invoked standalone; any single file read error skips only the affected anchor.
 
 ## 15. vNext depth additions (tiering, physical embodied, MoE energy, regime, ESG export)
 
-**Indistinguishable tiers (6m).** Because the per-model CO₂ ranking is unstable under defensible alternative assumptions (see `totals.fairness.rank_stability`), the index groups models whose `{low, high}` CO₂ ranges overlap into indistinguishable *tiers* (`pipeline/fairness.py:indistinguishable_tiers` → `totals.tiers`). Tier 1 is the lowest-impact band; tiers are the headline and exact ranks are secondary. With the current all-fallback data every top model collapses into a single tier — an honest reflection of the ~10–16× uncertainty band, not a defect.
+**Indistinguishable tiers (6m).** Because the per-model CO₂ ranking is unstable under defensible alternative assumptions (see `totals.fairness.rank_stability`), the index groups models whose `{low, high}` CO₂ ranges overlap into indistinguishable *tiers* (`pipeline/fairness.py:indistinguishable_tiers` → `totals.tiers`). Tier 1 is the lowest-impact band; tiers are the headline and exact ranks are secondary. With the current all-fallback data every top model collapses into a single tier — an honest reflection of the published total's roughly **350–660× low-to-high span per date**, driven mostly by the energy band, not a defect.
 
 **Physical embodied cross-check (6n).** Alongside the ratio-of-operational embodied proxy (C-EMBODIED), a second physically grounded estimator (`pipeline/embodied.py`) follows LLMCarbon: `embodied_kg = die_area_cm² × CPA_kgCO₂/cm² × (GPU_hours / lifetime_hours) / utilization`, with GPU-hours derived from operational energy ÷ per-GPU power. Hardware constants (die area, CPA, TDP, lifetime, utilization per GPU class) are sourced in `data/assumptions/hardware_embodied.yaml` under the `H-*` namespace. Both estimators are reported; their spread is the embodied method-uncertainty.
 
-**MoE-aware energy (6q).** Inference energy scales with *active*, not total, parameters. The parameter-class fallback band is keyed on `active_params_b` from `model_crosswalk.yaml` (falling back to total `params_b` only when active is absent), so a high-total / low-active MoE model lands in the small-active energy class.
+**Energy classes by total parameters (methodology 0.11.0).** Parameter-class energy is keyed on **total** parameters (`E-CLASS-T-*`, `min_total_params_b` / `max_total_params_b`), not active parameters. The class rule was changed once during design: under the active-parameter rule, the traffic in the old 15–30B-active class was entirely MoE models with at least 320B total parameters, while the reference models of that class included a 27B dense model, so the references did not match the traffic; total parameters were chosen instead. The result depends strongly on this choice: on 2026-12-22 the headline is about 2,717 t under active parameters versus about 6,518 t under total parameters. Six models have a direct ML.ENERGY measurement (`ml_energy`); everything else uses the class band. The earlier active-parameter rule (6q) is history.
 
 **Dynamic regime / batching (6o).** Fixed Wh/token ignores batch size, KV-cache, and prefill/decode nonlinearity. A sourced regime multiplier (`data/assumptions/regime_factors.yaml`, `R-*` namespace) lets short→long prompt and low→high batch be tuned; the relationship is monotonic (longer prompt / lower batch → higher energy), exposed interactively via the What-If simulator sliders.
 
@@ -354,8 +446,8 @@ Artificial Analysis's intelligence-vs-price frontier. Implementation: `pipeline/
   **frozen since 2026-12-23**: Artificial Analysis moved to index v5.1 and no longer publishes
   scores for these six models, so the snapshot cannot be re-transcribed and v4.3.2 scores must not
   be compared or mixed with v5.1 scores. Review condition: when a successor model in our crosswalk
-  has both a published v5.1 score and a measured energy value in `data/energy/intensity.yaml`,
-  re-transcribe the whole set on v5.1. Each value is transcribed from the public leaderboard or
+  has both a published v5.1 score and a directly measured energy value (`ml_energy`) in
+  `data/energy/evidence.yaml`, re-transcribe the whole set on v5.1. Each value is transcribed from the public leaderboard or
   linked model page at the model's **maximum reasoning effort** (the configuration AA ranks on); none is estimated. Scores are
   mapped to each OpenRouter slug via the `capability_key` field in `data/model_crosswalk.yaml`. Models
   with no published score get `capability_index: null` + flag `FALLBACK_CAPABILITY` and are excluded
@@ -371,7 +463,7 @@ changes across these pins must not be read as model capability regression. See
 **Frontier definition (Pareto).** In the plane (capability ↑ better, intensity ↓ better) model **M**
 is on the frontier iff no other *eligible* model **N** satisfies
 `capability_N ≥ capability_M AND intensity_N ≤ intensity_M` with at least one strict. Eligible to
-**define** the frontier means high-confidence only: `energy_source == "ai_energy_score"` **and**
+**define** the frontier means high-confidence only: `energy_source == "ml_energy"` **and**
 `capability_index != null`. Fallback-energy models are still plotted (greyed) and still get a gap, but
 they carry `LOW_CONFIDENCE_GAP` and never define the line. The frontier is computed on **mid** intensity.
 

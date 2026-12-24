@@ -13,7 +13,7 @@
 ## A — 建模假设
 
 ### A1 — 模型子集 (MVP)
-从 OpenRouter 热门列表中有项目能耗估算的 **开源** 模型开始，加上 1–2 个通过 EcoLogits 的 **闭源** 模型。列于 `model_crosswalk.yaml`。后续阶段将扩展。Phase 6j：高流量开源模型在 intensity.yaml 中携带型号级项目估算；`energy_source` 与历史字段 `energy_measured_fraction` 反映其 token 份额。没有型号级估算的模型仍留在 parameter_class_fallback。*不确定性：* 覆盖率是部分的；`totals.modeled_traffic_fraction` 报告实际建模的当日流量占比。
+从 OpenRouter 热门列表中的 **开源** 模型以及 **闭源** 模型开始。有直接 ML.ENERGY 基准测量时（`ml_energy`，`data/energy/evidence.yaml` 中的六个模型），能耗取自该测量，否则取自按总参数划分的类别估算（`parameter_class_fallback`）。列于 `model_crosswalk.yaml`。后续阶段将扩展。`energy_source` 记录使用哪一种；`energy_measured_fraction` 是历史字段名（见方法学 §4a）。没有直接测量的模型仍留在 `parameter_class_fallback`。*不确定性：* 覆盖率是部分的；`totals.modeled_traffic_fraction` 报告实际建模的当日流量占比。
 
 ### A2 — 输入:输出 token 比率
 `rankings-daily` 返回的是 **合并** 的 prompt+completion token；推理能耗主要随 **输出** token 变化。默认拆分 **80:20 (input:output)** → `est_output_tokens = total_tokens × 0.20`。
@@ -28,66 +28,44 @@ PUE 作为 **范围 `{low 1.1, mid 1.25, high 1.56}`** 应用，而非固定标�
 - *数值：* low **1.1**（Google/超大规模机群报告）；mid **1.25**（典型现代设施）；high **1.56**（Uptime Institute 全球数据中心调查 2024 行业平均值，连续 5 年持平）。
 - *来源：* Uptime Institute Global Data Center Survey 2024；Google 环境/PUE 报告。*不确定性：* 实际机群 PUE 1.1–1.6+。已知提供商 PUE（来自 `closed_models.yaml`）作为区间中值中心；low/high 保留全球边界。*使用位置：* `methodology_factors.yaml` `pue`；`estimate.py`；`carbon.co2_kg`（接受 Range）。*最后审核：* 2026-06-16。
 
-### E-PREFILL — 输入 (prefill) token 能耗  *(新增 v0.2)*
-推理能耗取决于 **输入和输出** token。预填充阶段（处理提示）是 **计算密集且并行**（硬件利用率高），因此每 token 比内存带宽受限的解码阶段 *更便宜* —— 但 **并非零**。v0.1 仅建模输出 token，将约 80% 的 token 视为无能耗丢弃；v0.2 增加了预填充项。
+### E-PREFILL — 输入 (prefill) token 能耗
+推理能耗取决于 **输入和输出** token。预填充阶段（处理提示）是 **计算密集且并行**（硬件利用率高），因此每 token 比内存带宽受限的解码阶段 *更便宜* —— 但 **并非零**。
 - *数值：* `wh_per_input_token = alpha × wh_per_output_token`，其中 **alpha = {low 0.1, mid 0.2, high 0.3}**。`input_tokens = total − est_output_tokens`。
-- *来源：* LLM 推理能耗研究中的预填充/解码能耗分解 —— arXiv:2507.11417 (Quantifying Energy & Carbon of LLM Inference via Simulations)；TokenPowerBench arXiv:2512.03024。*不确定性：* 非常高（无公开的按模型预填充:解码能耗拆分）；将 alpha 视为敏感性轴。*使用位置：* `methodology_factors.yaml` `prefill_alpha`；`tokens.input_tokens`；`energy.energy_kwh`。*最后审核：* 2026-06-16。
-
+- *来源：* LLM 推理能耗研究中的预填充/解码能耗分解 —— arXiv:2507.11417 (Quantifying Energy & Carbon of LLM Inference via Simulations)；TokenPowerBench arXiv:2512.03024。DeepSeek 的官方披露（E-FLEET-DEEPSEEK）隐含节点时间中的 0.20，包含 56% 缓存命中——这是时间代理，不是能耗测量。*不确定性：* 非常高（无公开的按模型预填充:解码能耗拆分）。
+- *限制：* ML.ENERGY 的每输出 token 能耗已经包含其自身的提示，因此应用该因子会部分重复计算（偏高，幅度未知）。将 alpha 视为敏感性轴。*使用位置：* `methodology_factors.yaml` `prefill_alpha`；`tokens.input_tokens`；能耗链。*最后审核：* 2026-12-24。
 ---
 
 ## E — 能耗强度（每输出 token 的 Wh）
 
-状态（2026-12-23 检查）：以下数值是本项目的估算，不是基准测量，不能由 AI Energy Score 发布的 `text_generation.csv` 复现。该文件没有 MiniMax 或 DeepSeek Chat/V3/V4 行；其中的 Llama、Qwen、Mistral 行也不能推出我们的区间。150 个输出 token 是项目假设，官方脚本每次查询恰好生成 10 个输出 token；EcoLogits 是基于模型的估算器。
+状态（2026-12-24 检查）：方法学 0.11.0 替换了旧的项目估算基础。每输出 token 能耗现在来自 ML.ENERGY 基准（在 H100/B200 上用 vLLM 在多种并发级别下测量的 GPU 能耗；arXiv:2601.22076、arXiv:2505.06371），固定于排行榜提交 2bdd007。AI Energy Score 不再用于取值：它使用固定的单次请求、10 个输出 token，且对超过 80 GB 的模型行不一致。这里的“测量”指在基准环境中测量，而非在提供商处测量。
 
-这些数据馈入 `data/energy/intensity.yaml`。每个模型/类别条目必须引用其每输出 token Wh 范围的推导方式。
+**来源时效政策：** E-MLENERGY-MEASURED 和 E-CLASS-T-\* 的来源每 90 天检查一次；论文没有时效限制。
 
-- **E-METHOD** — 两个主要来源：(1) **AI Energy Score**（Hugging Face/Salesforce/CMU）——发布每 1000 次标准化查询的 Wh（这是一项基准测量，不是对我们每 token 数值的测量）；本项目的每输出 token 数值是估算，用假设的每次基准查询平均输出 token 数反推得到（记录所假设的值）。(2) **EcoLogits**——基于提供商 + 模型 + 输出 token 数 + 延迟建模的每次请求影响（基于 LCA，ISO 14044）；是基于模型的估算器，不是测量。对于闭源模型，参数数量是估算 → 给出较宽的范围。*除数（Phase 6j）：* 每次标准化查询 150 个输出 token（任务样本中观测到的 ~80-220 范围的中值；在此记录为所有 ai_energy_score 反推的 E-METHOD 项目假设——官方基准脚本每次查询生成恰好 10 个输出 token）。*不确定性：* 注意单次聊天式查询的估算可从 ~0.3 Wh（Google）到 ~1.8–7 Wh（EcoLogits），取决于假设——你的范围应反映这一跨度。*使用位置：* 所有 E-* 强度条目的推导说明；测试断言。
-- **E-CLASS-\*** — 未知/未覆盖模型的参数类别回退系数，按活跃参数段键控。每段的来源 + 推导均有记录。*不确定性：* 非常高；这些条目存在是为了让管道优雅降级，而非追求精确。
-- **E-{MODEL}** — 每添加一个被建模的模型即有一个条目。
+**许可：** ML.ENERGY 排行榜文件不附带再分发许可，因此本仓库只保留派生值、链接、校验和与抓取步骤——从不保留原始排行榜文件。手工维护的派生值与固定来源位于 `data/energy/evidence.yaml`；`data/energy/intensity.yaml` 由 `python -m pipeline.energy_evidence --write` 生成（`--fetch DIR` 下载固定的原始文件，校验 sha256 并重新计算）。
 
-### E-CLASS-SMALL (Phase 2 seed; P5 MoE update)
-- **E-CLASS-SMALL** — 活跃参数 ≲15B 的模型，每输出 token 0.0005–0.0012–0.0025 Wh。*来源：* 项目参数类别区间，不是基准测量；参考 AI Energy Score v2 小模型类别数据 + EcoLogits（基于模型的估算器）对 7-13B 类的范围；为基准到生产的方差、分词器差异和测量不确定性加宽约 ±2x。*不确定性：* 高（类别段而非按模型）。*使用位置：* intensity.yaml 参数类别回退首段；未知模型或 crosswalk 中显式 "parameter_class_fallback" 的回退路径。*P5（活跃参数 MoE）：* `pipeline/energy.py` 中的区间选择（`_choose_fallback_band`）现在严格基于 crosswalk 的 `active_params_b`（仅当活跃参数缺失时才回退到 `params_b`）。示例：230B 总参数 / 10B 活跃参数的 MoE 正确映射到 SMALL 类（而非按总大小归入 LARGE）。见 C-PARAMS-PUBLIC。*最后审核：* 2026-06-15。
+这些数据馈入 `data/energy/intensity.yaml`。每个模型/类别条目必须引用其每输出 token Wh 范围的推导方式。以下数值是**包含服务器开销因子、在 PUE 之前的服务器整体 IT 能耗**。
 
-### E-CLASS-GAP（方法学 0.9.0）
-- **E-CLASS-GAP** — 活跃参数 15B 以上、≤30B 的模型，每输出 token 0.0005–0.00245–0.012 Wh。*来源：* 该区间没有直接基准测量；由相邻两档的项目估算夹逼——下界取 E-CLASS-SMALL，上界取 E-CLASS-LARGE，中值取两档中值的几何平均（√(0.0012 × 0.005)）。0.9.0 之前档位没有下界，16B/18B 活跃参数的模型被放进标注为 30–100B 的 E-CLASS-LARGE；在 2026-09-21 这两行约占主指标 CO₂ 的 45%（#149）。*检查：* 使用该区间后，LIT-JEGHAM 从 flag 转为 pass。*不确定性：* 非常高（三档中最宽）。*最后审核：* 2026-09-22。
+### E-MLENERGY-MEASURED（方法学 0.11.0）
+- **E-MLENERGY-MEASURED** — 仅六个模型的直接基准每输出 token 值：gpt-oss-20b、gpt-oss-120b、Qwen3-235B-A22B、Qwen3-Coder-480B、Gemma 3 27B、Llama 3.1 8B。这些携带 `energy_source: ml_energy`；其余都是类别估算（`parameter_class_fallback`）。*推导：* 对每个模型，**mid** = 中位 token 间延迟 ≤ 50 ms 的最高效配置，对 GPU 类型取中位数；**low** = ≤ 100 ms 时最高效；**high** = 最大批设置 ≤ 8 时最低效的配置（代表低利用率）。选定的 GPU 每输出 token 能耗按 `wh_per_output_token = GPU J per output token / 3600 × overhead_factor`（E-OVERHEAD-GOOGLE）换算，在 `pipeline.energy_evidence` 中一次计算完成。*来源：* ML.ENERGY 排行榜（固定提交 2bdd007；arXiv:2601.22076、arXiv:2505.06371）。*限制：* “测量”指在基准环境（H100/B200、vLLM）中测量，**不是在提供商处**。2026-12-22 当天，50 个已发布模型均无直接测量。*使用位置：* `data/energy/evidence.yaml` → 生成的 `data/energy/intensity.yaml`；模型行。*最后审核：* 2026-12-24。
 
-### E-CLASS-LARGE (Phase 2 seed; P5 MoE update)
-- **E-CLASS-LARGE** — 活跃参数高达 ~100B 的模型，每输出 token 0.002–0.005–0.012 Wh。*来源：* 项目参数类别区间，不是基准测量；参考 AI Energy Score v2 + EcoLogits（基于模型的估算器）30-100B 类；为闭源模型不透明性（无公开参数）加宽上限。*不确定性：* 非常高。*使用位置：* intensity.yaml 大段；UNKNOWN_MODEL 的默认保守选择。*P5（活跃参数 MoE）：* 选择现在优先使用 `active_params_b`（例如 Nemotron 550B 总参数/55B 活跃参数或 120B/12B MoE 变体落在此档；12B 活跃参数落入 SMALL）。无尺寸信息的未知模型仍取最大档。*最后审核：* 2026-06-15。
+### E-CLASS-T-SMALL（方法学 0.11.0）
+- **E-CLASS-T-SMALL** — 总参数 **≤ 40B** 的模型（11 个家族），每输出 token 0.0000126 / 0.0000571 / 0.000753 Wh（含服务器开销因子、PUE 之前的服务器整体 IT 能耗）。*推导：* 按**总**参数（而非激活参数）划分家族；类别中值取家族值的中位数，low/high 取家族的极值——这是**包络，不是置信区间**。家族值采用与 E-MLENERGY-MEASURED 相同的逐模型规则。*来源：* ML.ENERGY 排行榜（固定提交 2bdd007；arXiv:2601.22076、arXiv:2505.06371）。*限制：* 类别区间，不是逐模型测量；基准硬件/软件（H100/B200、vLLM）及 ≤ 50 ms / ≤ 100 ms / 批 ≤ 8 的选择是生产环境的代理。*使用位置：* `data/energy/intensity.yaml` `parameter_class_fallback`（`min_total_params_b` 0，`max_total_params_b` 40）。*最后审核：* 2026-12-24。
 
-### E-MINIMAX-M2.5 (Phase 2 A1 seed)
-- **E-MINIMAX-M2.5** — 每输出 token 0.0008–0.0015–0.003 Wh。*来源：* 项目估算，不是基准测量；已发布文件没有 MiniMax 行。最初标注的依据：AI Energy Score v2 针对 ~10B 活跃 MoE 类（MiniMax M2.5）；为生产方差加宽范围。*不确定性：* 高。*使用位置：* crosswalk + intensity.yaml；cn-north 电网区域。*最后审核：* 2026-06-15。
+### E-CLASS-T-MID（方法学 0.11.0）
+- **E-CLASS-T-MID** — 总参数 **40–200B** 的模型（3 个家族），每输出 token 0.0000174 / 0.000184 / 0.00230 Wh（含服务器开销因子、PUE 之前的服务器整体 IT 能耗）。*推导：* 同 E-CLASS-T-SMALL 的总参数家族规则；中值 = 家族中位数，low/high = 极值（包络，不是置信区间）。*来源：* ML.ENERGY 排行榜（固定提交 2bdd007；arXiv:2601.22076、arXiv:2505.06371）。*限制：* 类别区间，家族数少（3），基准环境而非生产环境。*使用位置：* `data/energy/intensity.yaml` `parameter_class_fallback`（`min_total_params_b` 40，`max_total_params_b` 200）。*最后审核：* 2026-12-24。
 
-### E-LLAMA-31-8B (Phase 2 A1 seed)
-- **E-LLAMA-31-8B** — 每输出 token 0.0004–0.0009–0.0018 Wh（Llama 3.1 8B）。*来源：* 项目估算，不是基准测量；已发布行的 150-token 换算为 0.000116 Wh/token，落在本区间之外。最初标注的依据：AI Energy Score v2 7-13B 段；因为小型密集模型而略微收紧下限。*不确定性：* 高。*使用位置：* intensity.yaml。*最后审核：* 2026-06-15。
+### E-CLASS-T-LARGE（方法学 0.11.0）
+- **E-CLASS-T-LARGE** — 总参数 **> 200B** 的模型（5 个家族），每输出 token 0.0000953 / 0.000571 / 0.0150 Wh（含服务器开销因子、PUE 之前的服务器整体 IT 能耗）。*推导：* 同 E-CLASS-T-SMALL 的总参数家族规则；中值 = 家族中位数，low/high = 极值（包络，不是置信区间）。未知模型大小按假设归入此类，并标记 `UNKNOWN_SIZE_ASSUMED_LARGE`。*来源：* ML.ENERGY 排行榜（固定提交 2bdd007；arXiv:2601.22076、arXiv:2505.06371）。*限制：* 类别区间，不是逐模型测量；E-FLEET-DEEPSEEK 的交叉检查表明，对高度优化的提供商，该中值仍可能偏高；类别规则从激活参数改为总参数，是因为 15–30B 激活类别中的流量（全部是 MoE，总参数至少 320B）与其参考值（包含一个 27B 稠密模型）不匹配，且结果强烈依赖这一选择（2026-12-22 约 2,717 t 对 6,518 t 主指标）。*使用位置：* `data/energy/intensity.yaml` `parameter_class_fallback`（`min_total_params_b` 200；无上限）；未知大小的默认值，以及 `sensitivity.json` 默认选项 `energy_unknown_size`。*最后审核：* 2026-12-24。
 
-### E-QWEN25-72B (Phase 2 A1 seed)
-- **E-QWEN25-72B** — 每输出 token 0.0018–0.0040–0.0090 Wh（Qwen2.5 72B）。*来源：* 项目估算，不是基准测量；已发布行的 150-token 换算为 0.0125 Wh/token，落在本区间之外。最初标注的依据：AI Energy Score v2 针对 70B 密集模型的信息；从 8B 段 + 已发布缩放观测放大。*不确定性：* 高（种子时无针对此确切检查点的直接 HF 测量）。*使用位置：* intensity.yaml；cn-north 电网。*最后审核：* 2026-06-15。
+### E-OVERHEAD-GOOGLE（方法学 0.11.0）
+- **E-OVERHEAD-GOOGLE** — 服务器开销因子 **1.43（low）** 和 **1.57（mid, high）**，在 `pipeline.energy_evidence` 中一次应用于每输出 token 的 GPU 能耗：`Wh = GPU J per output token / 3600 × overhead_factor`，在 PUE 之前。low 覆盖加速器 + CPU/DRAM；mid/high 加上空闲机器。*来源：* Google，arXiv:2508.15734 表 1：0.14 加速器、0.06 CPU+DRAM、0.02 空闲；另有单独的 0.02 数据中心开销是 PUE，**不计入**，因为流水线自行应用 PUE（A4）。取代单独的待机项。*限制：* 这是 Google 的机群比例；将其应用于其他提供商是一个假设。*使用位置：* `data/energy/evidence.yaml` 与 `pipeline.energy_evidence`；得到的 `wh_per_output_token` 数值已包含该因子，流水线不会再次应用。*最后审核：* 2026-12-24。
 
-### E-MISTRAL-7B (Phase 2 A1 seed)
-- **E-MISTRAL-7B** — 每输出 token 0.0005–0.0013–0.0026 Wh。*来源：* 项目估算，不是基准测量；已发布行的 150-token 换算为 0.000128 Wh/token，落在本区间之外。最初标注的依据：AI Energy Score v2 小段应用于 Mistral 7B EU 模型（Mistral-7B-v0.1；我们的 slug 是 v0.3）。*不确定性：* 高。*使用位置：* intensity.yaml；europe-west 电网。*最后审核：* 2026-06-15。
-
-### E-DEEPSEEK-67B (Phase 2 A1 seed)
-- **E-DEEPSEEK-67B** — 每输出 token 0.0015–0.0035–0.0080 Wh。*来源：* 项目估算，不是基准测量；已发布文件没有 DeepSeek Chat 行。最初标注的依据：AI Energy Score v2 针对 60-70B 类（DeepSeek 密集/MoE）的信息。*不确定性：* 高。*使用位置：* intensity.yaml；cn-north。*最后审核：* 2026-06-15。
-
-### E-CLAUDE-35-SONNET (Phase 2 A1 seed, closed)
-- **E-CLAUDE-35-SONNET** — 每输出 token 0.0025–0.0060–0.0150 Wh。*来源：* EcoLogits 针对前沿闭源模型（Claude 3.5 Sonnet）的基于 LCA 的估算；范围比开源 70B 宽 >2× 以反映未披露的参数计数、硬件和数据中心效率。*不确定性：* 非常高。*使用位置：* intensity.yaml（ecologits 标签）；us-east 电网 + CLOSED_MODEL_ASSUMED。*最后审核：* 2026-06-15。
-
-### E-MINIMAX-M3 (Phase 6j)
-- **E-MINIMAX-M3** — 每输出 token 0.0008–0.0015–0.003 Wh（与 E-MINIMAX-M2.5 相同区间）。*来源：* 项目估算，不是基准测量；已发布文件没有 MiniMax M3 行。最初标注的依据：AI Energy Score v2 MoE ~10B 活跃类；通过家族连续性从 M2.5 区间应用于当前高流量 MiniMax M3（公开卡片无退化证据）。*不确定性：* 高。*使用位置：* minimax/minimax-m3 的 intensity.yaml（规范）；2026-06-14 上最高 token 份额贡献者。*最后审核：* 2026-06-16。
-
-### E-DEEPSEEK-V4-FLASH (Phase 6j)
-- **E-DEEPSEEK-V4-FLASH** — 每输出 token 0.0015–0.0035–0.0080 Wh（与 E-DEEPSEEK-67B 相同）。*来源：* 项目估算，不是基准测量；已发布文件没有 DeepSeek V4 Flash 行。最初标注的依据：AI Energy Score v2 60-70B 密集/MoE 类；通过家族连续性从 DeepSeek 60-70B 类应用于 DeepSeek V4 Flash（高流量开源）。*不确定性：* 高（flash 变体可能更高效；保守使用完整类区间）。*使用位置：* intensity.yaml；2026-06-14 第二高开源 token 量。*最后审核：* 2026-06-16。
-
-### E-DEEPSEEK-V4-PRO (Phase 6j)
-- **E-DEEPSEEK-V4-PRO** — 每输出 token 0.0015–0.0035–0.0080 Wh（与 E-DEEPSEEK-67B 相同）。*来源：* 项目估算，不是基准测量；已发布文件没有 DeepSeek V4 Pro 行。最初标注的依据：AI Energy Score v2 60-70B 密集/MoE 类；通过家族连续性从 DeepSeek 60-70B 类应用于 DeepSeek V4 Pro。*不确定性：* 高。*使用位置：* intensity.yaml；显著的开源 token 份额。*最后审核：* 2026-06-16。
-
-### E-IDLE (Phase 6j; wired into estimate Phase 7)
-- **E-IDLE** — 针对可比大型模型部署切片的 idle_kwh_per_day 区间 {3000, 8500, 18000} kWh/天，与 **idle_share_of_day = 0.2** 一起应用。*来源：* BLOOM 全口径 vs 仅 token 差距（Luccioni et al. arXiv:2211.02001: 914 kWh / 230,768 queries 得出 ~3.96 Wh/query 总计；~1.25 归因于每 token 仅留给 E-PREFILL/C-EMBODIED 后的 idle + 系统因子剩余）。转换为代表性查询量的每日 kWh；0.2 份额经过**校准**，使隐含的全口径 Wh/query 区间包含 BLOOM 的 ~3.96 数值（见 test_energy.py 中的 idle 回归）。*不确定性：* 非常高（切片分配近似；仅附加到具有强类比的模型）。*使用位置：* intensity.yaml（deepseek/deepseek-chat 携带 idle_kwh_per_day + idle_share_of_day + idle_source_id）；由 `energy.idle_for_slug` 解析并在 `estimate.py` 中添加（标记 **IDLE_INCLUDED**）；无 idle 数据的模型走纯动态路径（无静默 idle）。*最后审核：* 2026-06-16。
-
+### E-FLEET-DEEPSEEK（方法学 0.11.0）
+- **E-FLEET-DEEPSEEK** — DeepSeek 机群披露，用作预填充输入和交叉检查。DeepSeek 平均 **226.75 个节点**，每天服务 **168B 输出 token 和 608B 输入 token**；其官方披露隐含预填充因子为**节点时间中的 0.20**，包含 **56% 缓存命中**——这是时间代理，不是能耗测量（E-PREFILL）。*交叉检查：* 若每节点功耗不超过 **10.2 kW（假设）**，机群每个输出 token（含提示）至多约 **1.19 J**。计算为 **0.000571 Wh = 2.06 J** 的 LARGE 中值，加上 **0.2 × 608/168 × 2.06 = 1.49 J** 提示能耗，合计 **3.55 J**，约为 1.19 J 上界的 **3 倍**。*限制：* 每节点 10.2 kW 是假设的上界；节点时间不是能耗；单一提供商机群平均值。对高度优化的提供商，新值仍可能偏高。*使用位置：* E-PREFILL 合理性检查与 E-CLASS-T-LARGE 交叉检查。*最后审核：* 2026-12-24。
 ## R — 动态工况 / 批处理 / 提示长度（P6）
 P6 引入可调工况乘子（取代固定 Wh/token 假设），以捕捉批大小、利用率、KV 缓存压力以及静态每输出 token 数字忽略的 prefill/decode 非线性。现有的 prefill_alpha (E-PREFILL) 现在是更广义工况中的一个轴。
 
-- **R-REGIME-\*** — 六个离散工况区间（短/中/长提示 × 高/低批）。每个是参考每输出 token 能耗（来自 intensity，参考 ≈ 中提示 + 高批/利用率）的 {low,mid,high} 乘子。在 `energy_kwh(regime_multiplier=...)`（Range 相乘，端到端）和 web `scenario.ts` what-if 数学中应用。*来源：* 以 Jegham et al. (arXiv:2505.09598: 长提示工作负载达 ~29 Wh/query 而短 ~0.42 Wh，>30 模型) + prefill/decode 不对称（arXiv:2507.11417 Quantifying Energy & Carbon...; TokenPowerBench arXiv:2512.03024）+ 推理基准的利用率观测为锚点的合成。乘子设置保守，使缩放后的查询能耗（E-METHOD ~150 output tok）保持在已发表极值内/接近，而不编造。*单调性（必需）：* 严格更长提示类或更低批类产生更高乘子区间（无重叠反转）。*不确定性：* 非常高（工作负载相关；非按模型）。*使用位置：* `data/assumptions/regime_factors.yaml`；`pipeline/energy.py`；`web/src/lib/scenario.ts` + `scenario.test.ts`；WhatIfSimulator 工况/提示滑块。*最后审核：* 2026-06-16。
+- **R-REGIME-\*** — 六个离散工况区间（短/中/长提示 × 高/低批）。每个是参考每输出 token 能耗（来自 intensity，参考 ≈ 中提示 + 高批/利用率）的 {low,mid,high} 乘子。在 `energy_kwh(regime_multiplier=...)`（Range 相乘，端到端）和 web `scenario.ts` what-if 数学中应用。*来源：* 以 Jegham et al. (arXiv:2505.09598: 长提示工作负载达 ~29 Wh/query 而短 ~0.42 Wh，>30 模型) + prefill/decode 不对称（arXiv:2507.11417 Quantifying Energy & Carbon...; TokenPowerBench arXiv:2512.03024）+ 推理基准的利用率观测为锚点的合成。乘子设置保守，使缩放后的查询能耗保持在已发表极值内/接近，而不编造。*单调性（必需）：* 严格更长提示类或更低批类产生更高乘子区间（无重叠反转）。*不确定性：* 非常高（工作负载相关；非按模型）。*使用位置：* `data/assumptions/regime_factors.yaml`；`pipeline/energy.py`；`web/src/lib/scenario.ts` + `scenario.test.ts`；WhatIfSimulator 工况/提示滑块。*最后审核：* 2026-06-16。
 
 ### R-REGIME-SHORT-HIGH
 - 短提示（小输入，轻 KV/prefill）+ 高批（良好摊销，高利用）→ 乘子接近或低于 1.0（略优于参考基准混合）。R-REGIME-SHORT-HIGH。
@@ -112,9 +90,10 @@ P6 引入可调工况乘子（取代固定 Wh/token 假设），以捕捉批大�
 - **C-GRID-\*** — 额外区域（例如 Ember / IEA 用于欧盟/亚洲）随 `annual_factors.yaml` 增长而添加。优先 Electricity Maps 实时数据；这些是文档化的回退。
 
 ### C-EMBODIED — 嵌入式（制造）碳  *(新增 v0.2)*
-v0.1 仅报告 **运营** 碳。v0.2 增加 **摊销嵌入式** 项（硬件制造，EcoLogits 已包含的 LCA 组件）。
+v0.1 仅报告 **运营** 碳。v0.2 增加 **摊销嵌入式** 项（硬件制造，硬件生产的 LCA 组件）。
 - *数值：* `co2_embodied = co2_operational × embodied_ratio`，其中 **embodied_ratio = {low 0.28, mid 0.39, high 0.54}**。源自文献将嵌入式碳置于 **总 LLM 碳的 ~22–35 %**，通过 `share/(1−share)` 转换为运营碳的分数（22 %→0.28，28 %→0.39，35 %→0.54）。`co2_total = operational + embodied`。
-- *来源：* BLOOM LCA（~22 % 嵌入式，Luccioni et al.）；CarbonScaling arXiv:2508.06524；老化感知嵌入式摊销 arXiv:2501.15829。*不确定性：* 高；嵌入式随运营能耗缩放是硬件小时数的文档化代理，而非按模型测量的值。*使用位置：* `methodology_factors.yaml` `embodied_ratio`；`carbon.embodied_co2_kg` / `carbon.total_lca_co2_kg`；作为 `co2_kg_embodied` + `co2_kg_total` 发出。*最后审核：* 2026-06-16。
+- *来源：* BLOOM LCA（~22 % 嵌入式，Luccioni et al.）；CarbonScaling arXiv:2508.06524；老化感知嵌入式摊销 arXiv:2501.15829。*不确定性：* 高；嵌入式随运营能耗缩放是硬件小时数的文档化代理，而非按模型测量的值。*警示：* 隐含碳是运营 CO₂ 的固定比例，因此随运营 CO₂ 一起下降。硬件制造并不会变得更便宜，所以这种下降很可能是比例代理的假象。水耗随能耗缩放。
+- *使用位置：* `methodology_factors.yaml` `embodied_ratio`；`carbon.embodied_co2_kg` / `carbon.total_lca_co2_kg`；作为 `co2_kg_embodied` + `co2_kg_total` 发出。*最后审核：* 2026-12-24。
 
 ---
 

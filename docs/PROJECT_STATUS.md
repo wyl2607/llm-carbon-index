@@ -30,7 +30,7 @@ slice, not global emissions). Static pipeline → committed JSON → static fron
 | 6A green-electricity scenarios, 6B market-vs-location, 6C trends+Jevons, 6D water (WUE) | ✅ done (shipped in the premium dashboard; hashes in `specs/INDEX.md`) |
 | 6E coverage automation (scope honesty) | ✅ done — unmapped traffic is measured explicitly and current high-volume gaps are maintained through sourced crosswalk updates |
 
-- Methodology version: **0.9.2** (`pipeline/__init__.py`). It changes with
+- Methodology version: **0.11.0** (`pipeline/__init__.py`). It changes with
   releases — read it from that file.
 - Tests: `uv run pytest -q` → 213 passed on 2026-11-13. Re-run the command for
   the current count.

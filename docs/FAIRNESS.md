@@ -6,12 +6,12 @@ This document outlines the principles used to ensure the LLM Carbon Index remain
 
 There is a fundamental information gap between open-weights models and proprietary "closed" models.
 
-- **Open Models**: Energy intensity uses model-specific project estimates (informed by AI Energy Score [E-METHOD]) or known parameter counts and architectures; these are not direct measurements.
-- **Closed Models**: Energy intensity is modeled using EcoLogits-class assumptions [E-METHOD, A3], which involve wider uncertainty bands to account for undisclosed parameter counts, hardware, and facility efficiency.
+- **Open Models**: Energy intensity uses a direct ML.ENERGY benchmark measurement (`ml_energy`, six models; measured in a benchmark environment, not at the provider) where one exists, otherwise a total-parameter class estimate (E-CLASS-T-*).
+- **Closed Models**: Closed models use the same total-parameter class bands; when parameter count is undisclosed, the row is assumed to be the largest class (E-CLASS-T-LARGE, flag `UNKNOWN_SIZE_ASSUMED_LARGE`), and it carries wider class uncertainty plus `CLOSED_MODEL_ASSUMED` for the assumed facility region/PUE [A3].
 
 **Fairness Rules:**
 - **Ranges, Not Midpoints**: All cross-model comparisons MUST use the full `{low, mid, high}` range. Ranking or sorting by a single midpoint is prohibited as it creates false precision.
-- **Intentional Width**: Closed model ranges are intentionally wider to reflect their opacity.
+- **Intentional Width**: Rows with undisclosed size or serving details carry the widest defensible class band to reflect their opacity.
 - **Midpoint Ranking Restriction**: A closed model shall never be ranked "better" than an open model based on a midpoint comparison alone if their ranges overlap significantly.
 
 ## 2. Tokenizer Non-Comparability (L-TOKENIZER)
