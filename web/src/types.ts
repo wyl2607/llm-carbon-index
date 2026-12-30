@@ -102,6 +102,7 @@ export interface Totals {
   water_liters?: Range;
   by_origin: Record<string, { co2_kg: Range, co2_kg_market?: Range, water_liters?: Range }>;
   by_open_closed: Record<string, { co2_kg: Range, co2_kg_market?: Range, water_liters?: Range }>;
+  tiers?: string[][];
 }
 
 export interface Source {

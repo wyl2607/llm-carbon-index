@@ -5,45 +5,24 @@ import { Search, Download, Eye } from 'lucide-react';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
 import { energySourceLabel } from '../lib/energySource';
+import { computeClientTiers } from '../lib/tiers';
 
 type SortKey = 'co2' | 'efficiency' | 'water';
-
-// Phase 6m tier computation. Module-level (not component-local) since it only
-// depends on its argument — keeps it out of useMemo dependency arrays below.
-function computeClientTiers(ms: Model[]): string[][] {
-  if (!ms.length) return [];
-  const sortedByMidDesc = [...ms].sort((x, y) => y.co2_kg.mid - x.co2_kg.mid);
-  const groups: string[][] = [];
-  let cur = [sortedByMidDesc[0].slug];
-  for (const m of sortedByMidDesc.slice(1)) {
-    const minLow = Math.min(...cur.map(sl => {
-      const found = ms.find(x => x.slug === sl);
-      return found ? found.co2_kg.low : 0;
-    }));
-    if (m.co2_kg.high < minLow) {
-      groups.push(cur);
-      cur = [m.slug];
-    } else {
-      cur.push(m.slug);
-    }
-  }
-  groups.push(cur);
-  return groups;
-}
 
 interface Props {
   models: Model[];
   lang?: Lang;
   onInspect?: (m: Model) => void;
   isScenarioActive?: boolean;
-  // Phase 6m: server-computed tiers (list of slug lists) from totals.tiers.
-  // When present, used for authoritative grouping (stable across alts).
-  // When absent, component falls back to computing equivalent grouping locally
-  // from the passed models' co2_kg ranges so the banded table is always shown.
+  // Phase 6m: server-computed tiers (list of slug lists) from totals.tiers,
+  // already ordered Tier 1 = lowest-impact band. Used only for the baseline
+  // location view; scenario/market views recompute locally from the transformed
+  // ranges so grouping follows what is rendered.
   tiers?: string[][];
+  accountingMethod?: 'location' | 'market';
 }
 
-export const ModelsTable: React.FC<Props> = ({ models, lang = 'en', onInspect, isScenarioActive = false, tiers: incomingTiersProp }) => {
+export const ModelsTable: React.FC<Props> = ({ models, lang = 'en', onInspect, isScenarioActive = false, tiers: incomingTiersProp, accountingMethod = 'location' }) => {
   const tt = useI18n(lang);
   const [sortKey, setSortKey] = useState<SortKey>('co2');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
@@ -55,15 +34,15 @@ export const ModelsTable: React.FC<Props> = ({ models, lang = 'en', onInspect, i
   const { tierMap, totalTierCount } = useMemo(() => {
     const clientTiersRaw = computeClientTiers(models);
     const clientTiersBestFirst = clientTiersRaw.length ? clientTiersRaw.slice().reverse() : [];
-    const serverTiersBestFirst = (incomingTiersProp && incomingTiersProp.length) ? incomingTiersProp.slice().reverse() : null;
-    const effectiveTiers: string[][] = serverTiersBestFirst || clientTiersBestFirst;
+    const useServerTiers = !isScenarioActive && accountingMethod === 'location' && !!incomingTiersProp?.length;
+    const effectiveTiers: string[][] = useServerTiers ? incomingTiersProp! : clientTiersBestFirst;
     const map = new Map<string, number>();
     effectiveTiers.forEach((group, idx) => {
       const tnum = idx + 1;
       group.forEach(sl => map.set(sl, tnum));
     });
     return { tierMap: map, totalTierCount: effectiveTiers.length || 1 };
-  }, [models, incomingTiersProp]);
+  }, [models, incomingTiersProp, isScenarioActive, accountingMethod]);
 
   const sorted = useMemo(() => {
     let arr = [...models];

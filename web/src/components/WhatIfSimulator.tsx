@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Range } from '../types';
+import type { Model, Range } from '../types';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
 import { Leaf, Zap, Info } from 'lucide-react';
@@ -11,6 +11,7 @@ import {
   promptClassFromValue,
   batchClassFromValue,
   applyRegimeToRange,
+  maxMitigationPotentialPct,
 } from '../lib/scenario';
 
 interface Props {
@@ -19,7 +20,7 @@ interface Props {
   originalCo2: Range | undefined;
   simulatedCo2: Range | undefined;
   accountingMethod?: 'location' | 'market';
-  modeledFraction?: number;
+  models?: Model[];
   lang: Lang;
 }
 
@@ -29,7 +30,7 @@ export const WhatIfSimulator: React.FC<Props> = ({
   originalCo2,
   simulatedCo2,
   accountingMethod = 'location',
-  modeledFraction = 0,
+  models = [],
   lang
 }) => {
   const tt = useI18n(lang);
@@ -58,7 +59,9 @@ export const WhatIfSimulator: React.FC<Props> = ({
 
   const equiv = computeEquivalents(reductionMid);
 
-  const maxPotential = modeledFraction > 0 ? (modeledFraction * 42).toFixed(1) : '0';
+  const maxPotential = models.length
+    ? maxMitigationPotentialPct(models, accountingMethod).toFixed(1)
+    : '0';
 
   // Rich DE/EU-focused presets for German job market & EU reporting
   const presets = [
@@ -141,7 +144,7 @@ export const WhatIfSimulator: React.FC<Props> = ({
               ))}
             </div>
 
-            {modeledFraction > 0 && (
+            {models.length > 0 && (
               <div className="mt-4 inline-flex items-center gap-2 text-xs bg-[var(--bg-elev)] border border-[var(--border)] px-3 py-1.5 rounded-xl text-[var(--accent)]/90">
                 <span className="inline-block w-1.5 h-1.5 bg-[var(--accent)] rounded-full animate-pulse" />
                 {tt.maxPotentialNote(maxPotential)}

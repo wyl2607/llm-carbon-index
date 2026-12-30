@@ -107,7 +107,8 @@ export default function Overview() {
             baselineCo2={baselineCo2}
             shift={greenShiftPercent}
             lang={lang}
-            modeledFraction={data.totals?.modeled_traffic_fraction}
+            models={data.models}
+            accountingMethod={accountingMethod}
           />
         )}
 
@@ -174,7 +175,7 @@ export default function Overview() {
           originalCo2={baselineCo2}
           simulatedCo2={totals?.co2_kg}
           accountingMethod={accountingMethod}
-          modeledFraction={data.totals?.modeled_traffic_fraction}
+          models={data.models}
           lang={lang}
         />
 
@@ -219,6 +220,8 @@ export default function Overview() {
             lang={lang}
             onInspect={setInspectModel}
             isScenarioActive={isScenario}
+            accountingMethod={accountingMethod}
+            tiers={data.totals.tiers}
           />
         </section>
 

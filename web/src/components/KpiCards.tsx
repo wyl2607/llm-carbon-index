@@ -1,9 +1,10 @@
 import React from 'react';
-import type { Totals, Range } from '../types';
+import type { Model, Totals, Range } from '../types';
 import type { Lang } from '../lib/i18n';
 import { useI18n } from '../lib/i18n';
 import { useAnimatedNumber } from '../lib/useAnimatedNumber';
 import { nf } from '../lib/format';
+import { maxMitigationPotentialPct } from '../lib/scenario';
 import { Cpu, Cloud, Zap, TrendingDown } from 'lucide-react';
 
 interface Props {
@@ -11,7 +12,8 @@ interface Props {
   baselineCo2?: Range;
   shift?: number;
   lang: Lang;
-  modeledFraction?: number;
+  models?: Model[];
+  accountingMethod?: 'location' | 'market';
 }
 
 interface KPICardProps {
@@ -57,7 +59,7 @@ const KPICard: React.FC<KPICardProps> = ({ title, sub, midValue, low, high, unit
   </div>
 );
 
-export const KpiCards: React.FC<Props> = ({ totals, shift = 0, lang, modeledFraction = 0 }) => {
+export const KpiCards: React.FC<Props> = ({ totals, shift = 0, lang, models = [], accountingMethod = 'location' }) => {
   const tt = useI18n(lang);
 
   // 1. Total Estimated Emissions (tCO2e)
@@ -68,14 +70,16 @@ export const KpiCards: React.FC<Props> = ({ totals, shift = 0, lang, modeledFrac
   // 2. Aggregate Inference Volume (Billions)
   const tokensB = totals.total_tokens / 1e9;
 
-  // 3. Weighted Carbon Intensity (gCO2e / 1k Tokens)
-  const avgGCo2e1k = totals.total_tokens > 0
-    ? ((totals.co2_kg.mid * 1000) / (totals.total_tokens / 1000)).toFixed(1)
+  // 3. Weighted Carbon Intensity (gCO2e / 10k modeled Tokens)
+  const avgGCo2e1k = totals.total_tokens - (totals.uncovered_tokens ?? 0) > 0
+    ? ((totals.co2_kg.mid * 1000) / (totals.total_tokens - (totals.uncovered_tokens ?? 0)) * 10000).toFixed(1)
     : '0.0';
 
-  // 4. Substitution Potential (Max scenario)
-  // Logic: if 100% shifted to 50g grid, what % is avoided?
-  const maxPotential = modeledFraction > 0 ? (modeledFraction * 42).toFixed(1) : '0.0';
+  // 4. Substitution Potential (Max scenario): share of baseline emissions
+  // avoided by shifting every modeled model 100% to the green target grid.
+  const maxPotential = models.length
+    ? maxMitigationPotentialPct(models, accountingMethod).toFixed(1)
+    : '0.0';
 
   const isActive = shift > 0;
 

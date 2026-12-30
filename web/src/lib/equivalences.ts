@@ -7,7 +7,7 @@
 
 export interface Equivalents {
   cars: number;      // passenger vehicles removed for 1 year
-  flights: number;   // one-way economy transatlantic flights (approx 1 tCO2e)
+  flights: number;   // one-way economy transatlantic flights per year (approx 1 tCO2e)
   trees: number;     // mature trees sequestering for 1 year (~22 kg/tree/yr)
   homes: number;     // average US household annual electricity emissions
 }
@@ -21,7 +21,7 @@ export function computeEquivalents(avoidedKg: number): Equivalents {
   if (avoidedKg <= 0) return { cars: 0, flights: 0, trees: 0, homes: 0 };
   return {
     cars: Math.max(0, Math.round((avoidedKg * 365) / CAR_KG_PER_YEAR)),
-    flights: Math.max(0, Math.round(avoidedKg / FLIGHT_KG)),
+    flights: Math.max(0, Math.round((avoidedKg * 365) / FLIGHT_KG)),
     trees: Math.max(0, Math.round((avoidedKg * 365) / TREE_KG_PER_YEAR)),
     homes: Math.max(0, Math.round((avoidedKg * 365) / HOME_KG_PER_YEAR)),
   };
