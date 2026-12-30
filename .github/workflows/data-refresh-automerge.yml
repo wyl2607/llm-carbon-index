@@ -138,8 +138,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh pr merge "$PR_NUMBER" \
-            --repo "$REPOSITORY" \
-            --auto \
-            --squash \
-            --delete-branch
+          MAX_ATTEMPTS=4
+          DELAYS=(5 10 20)
+          for ((attempt=1; attempt<=MAX_ATTEMPTS; attempt++)); do
+            if timeout 15 gh pr view "$PR_NUMBER" --repo "$REPOSITORY" \
+              --json state,autoMergeRequest \
+              --jq '(.state == "MERGED") or (.autoMergeRequest != null)' \
+              | grep -qx true; then
+              echo "PR #$PR_NUMBER is already merged or has auto-merge enabled."
+              exit 0
+            fi
+            if timeout 15 gh pr merge "$PR_NUMBER" \
+              --repo "$REPOSITORY" \
+              --auto \
+              --squash \
+              --delete-branch; then
+              echo "Queued auto-merge for PR #$PR_NUMBER."
+              exit 0
+            fi
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              delay="${DELAYS[$((attempt - 1))]}"
+              echo "::warning::gh pr merge failed (attempt $attempt/$MAX_ATTEMPTS); retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Failed to queue auto-merge for PR #$PR_NUMBER after $MAX_ATTEMPTS attempts."
+          exit 1

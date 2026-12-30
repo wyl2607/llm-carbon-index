@@ -6,6 +6,7 @@ monkeypatch or the estimate path falls back to annual (no EM key).
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -18,7 +19,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pipeline.config as cfg
 from pipeline.estimate import estimate
-from pipeline.output import build_output, validate, write_esg_export, write_outputs
+from pipeline.output import (
+    build_output,
+    update_history_index,
+    validate,
+    write_esg_export,
+    write_outputs,
+    write_timeseries,
+)
 from pipeline.types import NormalizedRecord
 
 
@@ -791,3 +799,153 @@ def test_esg_export_schema_validation_with_fixture(monkeypatch, tmp_path):
 
     # quick sanity that required non-removable field survived schema
     assert esg["scope_caveat"]
+
+
+def _seed_history(hist_dir: Path, days: list[tuple[str, int]]) -> None:
+    hist_dir.mkdir(parents=True, exist_ok=True)
+    for day, tok in days:
+        (hist_dir / f"{day}.json").write_text(
+            json.dumps({
+                "data_date": day,
+                "totals": {"total_tokens": tok, "co2_kg": {"low": 0, "mid": 0, "high": 0}},
+            }),
+            encoding="utf-8",
+        )
+
+
+def test_missing_index_rebuilds_timeseries_from_existing_history(tmp_path, monkeypatch):
+    hist = tmp_path / "history"
+    _seed_history(hist, [("2026-12-25", 1), ("2026-12-26", 2), ("2026-12-27", 3)])
+    ts_path = tmp_path / "timeseries.json"
+    monkeypatch.setattr(cfg, "OUTPUT_HISTORY_DIR", hist)
+    monkeypatch.setattr(cfg, "OUTPUT_TIMESERIES_PATH", ts_path)
+
+    update_history_index(
+        "2026-12-28",
+        {"total_tokens": 4, "co2_kg": {"low": 0, "mid": 0, "high": 0}},
+    )
+    write_timeseries()
+
+    ts = json.loads(ts_path.read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in ts] == [
+        "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28",
+    ]
+    index = json.loads((hist / "index.json").read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in index] == [
+        "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28",
+    ]
+
+
+@pytest.mark.parametrize("bad_index", ["{not json", '{"data_date": "2026-12-25"}', "[]"])
+def test_corrupt_or_empty_index_rebuilds_from_history(tmp_path, monkeypatch, bad_index):
+    hist = tmp_path / "history"
+    _seed_history(hist, [("2026-12-25", 1), ("2026-12-26", 2)])
+    (hist / "index.json").write_text(bad_index, encoding="utf-8")
+    ts_path = tmp_path / "timeseries.json"
+    monkeypatch.setattr(cfg, "OUTPUT_HISTORY_DIR", hist)
+    monkeypatch.setattr(cfg, "OUTPUT_TIMESERIES_PATH", ts_path)
+
+    update_history_index(
+        "2026-12-27",
+        {"total_tokens": 3, "co2_kg": {"low": 0, "mid": 0, "high": 0}},
+    )
+    write_timeseries()
+
+    ts = json.loads(ts_path.read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in ts] == ["2026-12-25", "2026-12-26", "2026-12-27"]
+    index = json.loads((hist / "index.json").read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in index] == ["2026-12-25", "2026-12-26", "2026-12-27"]
+
+
+def test_corrupt_day_file_warns_on_rebuild(tmp_path, monkeypatch, caplog):
+    hist = tmp_path / "history"
+    _seed_history(hist, [("2026-12-25", 1)])
+    (hist / "2026-12-26.json").write_text("{broken", encoding="utf-8")
+    monkeypatch.setattr(cfg, "OUTPUT_HISTORY_DIR", hist)
+    monkeypatch.setattr(cfg, "OUTPUT_TIMESERIES_PATH", tmp_path / "timeseries.json")
+    caplog.set_level(logging.WARNING, logger="pipeline.output")
+
+    update_history_index(
+        "2026-12-27",
+        {"total_tokens": 3, "co2_kg": {"low": 0, "mid": 0, "high": 0}},
+    )
+
+    assert any("2026-12-26.json" in rec.message for rec in caplog.records)
+    index = json.loads((hist / "index.json").read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in index] == ["2026-12-25", "2026-12-27"]
+
+
+@pytest.mark.parametrize(
+    "bad_entry",
+    [None, "2026-12-25", {"data_date": "2026-12-25"}, {"totals": {}}],
+)
+def test_malformed_index_entry_warns_and_rebuilds(tmp_path, monkeypatch, caplog, bad_entry):
+    hist = tmp_path / "history"
+    _seed_history(hist, [("2026-12-25", 1), ("2026-12-26", 2)])
+    (hist / "index.json").write_text(
+        json.dumps([bad_entry, {"data_date": "2026-12-26", "totals": {}}]),
+        encoding="utf-8",
+    )
+    ts_path = tmp_path / "timeseries.json"
+    monkeypatch.setattr(cfg, "OUTPUT_HISTORY_DIR", hist)
+    monkeypatch.setattr(cfg, "OUTPUT_TIMESERIES_PATH", ts_path)
+    caplog.set_level(logging.WARNING, logger="pipeline.output")
+
+    write_timeseries()
+
+    assert any("index.json" in rec.message for rec in caplog.records)
+    ts = json.loads(ts_path.read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in ts] == ["2026-12-25", "2026-12-26"]
+
+    update_history_index(
+        "2026-12-27",
+        {"total_tokens": 3, "co2_kg": {"low": 0, "mid": 0, "high": 0}},
+    )
+    index = json.loads((hist / "index.json").read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in index] == ["2026-12-25", "2026-12-26", "2026-12-27"]
+
+
+@pytest.mark.parametrize("content", ["[]", "null", '"text"', "42"])
+def test_non_object_day_file_warns_and_is_skipped(tmp_path, monkeypatch, caplog, content):
+    hist = tmp_path / "history"
+    _seed_history(hist, [("2026-12-25", 1)])
+    (hist / "2026-12-26.json").write_text(content, encoding="utf-8")
+    monkeypatch.setattr(cfg, "OUTPUT_HISTORY_DIR", hist)
+    monkeypatch.setattr(cfg, "OUTPUT_TIMESERIES_PATH", tmp_path / "timeseries.json")
+    caplog.set_level(logging.WARNING, logger="pipeline.output")
+
+    update_history_index(
+        "2026-12-27",
+        {"total_tokens": 3, "co2_kg": {"low": 0, "mid": 0, "high": 0}},
+    )
+
+    assert any("2026-12-26.json" in rec.message for rec in caplog.records)
+    index = json.loads((hist / "index.json").read_text(encoding="utf-8"))
+    assert [e["data_date"] for e in index] == ["2026-12-25", "2026-12-27"]
+
+
+def test_normal_index_update_is_byte_identical_and_leaves_no_temp_file(tmp_path, monkeypatch):
+    hist = tmp_path / "history"
+    hist.mkdir()
+    monkeypatch.setattr(cfg, "OUTPUT_HISTORY_DIR", hist)
+    t1 = {"total_tokens": 1, "co2_kg": {"low": 0, "mid": 0, "high": 0}}
+    t2 = {"total_tokens": 2, "co2_kg": {"low": 1, "mid": 1, "high": 1}}
+    update_history_index("2026-06-11", t2)
+    update_history_index("2026-06-10", t1)
+    index_path = hist / "index.json"
+    before = index_path.read_bytes()
+    expected = (
+        json.dumps(
+            [
+                {"data_date": "2026-06-10", "totals": t1},
+                {"data_date": "2026-06-11", "totals": t2},
+            ],
+            ensure_ascii=False,
+            indent=2,
+        ) + "\n"
+    ).encode("utf-8")
+    assert before == expected
+
+    update_history_index("2026-06-11", t2)
+    assert index_path.read_bytes() == before
+    assert not (hist / "index.json.tmp").exists()
