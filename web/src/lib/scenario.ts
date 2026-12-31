@@ -1,4 +1,4 @@
-import type { Range } from '../types';
+import type { Model, Range } from '../types';
 
 /**
  * Phase 6A green-electricity scenario math (pure, unit-tested).
@@ -61,6 +61,55 @@ export function shiftedCo2Range(
     mid: shiftedCo2Kg(energyKwh.mid, pue, gridIntensityGco2Kwh, greenShiftPercent),
     high: shiftedCo2Kg(energyKwh.high, pue, gridIntensityGco2Kwh, greenShiftPercent),
   };
+}
+
+/** Market-based 100% green-shift range: scale co2_kg_market by the same model's
+ * location-based scenario / baseline ratio, endpoint by endpoint. Never collapses
+ * a non-zero baseline to zero, and never increases as the shift rises even when
+ * the model's grid is already below the green target. Falls back to the
+ * location-based range when the model has no co2_kg_market. */
+export function shiftedMarketCo2Range(model: Model, greenShiftPercent: number): Range {
+  const locationBase = model.co2_kg;
+  const marketBase = model.co2_kg_market ?? model.co2_kg;
+  const locationShifted = shiftedCo2Range(
+    model.energy_kwh,
+    model.pue,
+    model.carbon_intensity_gco2_kwh,
+    greenShiftPercent,
+  );
+  const scale = (baseLoc: number, shiftedLoc: number, baseMarket: number): number => {
+    if (baseMarket === 0) return 0;
+    if (baseLoc <= 0) return baseMarket;
+    const ratio = Math.min(1, shiftedLoc / baseLoc);
+    return baseMarket * ratio;
+  };
+  return {
+    low: scale(locationBase.low, locationShifted.low, marketBase.low),
+    mid: scale(locationBase.mid, locationShifted.mid, marketBase.mid),
+    high: scale(locationBase.high, locationShifted.high, marketBase.high),
+  };
+}
+
+/** Maximum modeled mitigation potential (% of modeled slice)
+ * from shifting every model 100% to the green target grid. Shared by the KPI card and
+ * the What-if simulator so both derive the figure from shiftedCo2Kg rather than a constant. */
+export function maxMitigationPotentialPct(
+  models: Model[],
+  accountingMethod: 'location' | 'market' = 'location',
+): number {
+  if (!models.length) return 0;
+  const useMarket = accountingMethod === 'market';
+  let baseline = 0;
+  let shifted = 0;
+  for (const m of models) {
+    const baseRange = (useMarket && m.co2_kg_market) ? m.co2_kg_market : m.co2_kg;
+    baseline += baseRange.mid;
+    shifted += useMarket
+      ? shiftedMarketCo2Range(m, 100).mid
+      : shiftedCo2Kg(m.energy_kwh.mid, m.pue, m.carbon_intensity_gco2_kwh, 100);
+  }
+  if (baseline <= 0) return 0;
+  return Math.max(0, ((baseline - shifted) / baseline) * 100);
 }
 
 // --- P6 regime / batch / prompt-length math (pure, sourced R-*) ---

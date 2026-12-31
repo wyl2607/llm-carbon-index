@@ -7,7 +7,7 @@ import { useI18n } from './lib/i18n';
 import { Nav } from './components/Nav';
 import { AccountingToggle, type AccountingMethod } from './components/AccountingToggle';
 import { ModelDetailModal } from './components/ModelDetailModal';
-import { shiftedCo2Kg } from './lib/scenario';
+import { shiftedCo2Kg, shiftedMarketCo2Range } from './lib/scenario';
 import { setDisplayLocale } from './lib/format';
 import type { PageContext } from './lib/outletContext';
 
@@ -93,8 +93,11 @@ function Layout() {
       const baseCo2 = (useMarket && m.co2_kg_market) ? m.co2_kg_market : m.co2_kg;
       if (greenShiftPercent === 0) return { ...m, co2_kg: baseCo2 };
 
+      if (useMarket) {
+        return { ...m, co2_kg: shiftedMarketCo2Range(m, greenShiftPercent) };
+      }
+
       const simulateRange = (val: number) => {
-        if (useMarket && m.renewable_match_pct === 100) return 0;
         return shiftedCo2Kg(val, m.pue, m.carbon_intensity_gco2_kwh, greenShiftPercent);
       };
       return {

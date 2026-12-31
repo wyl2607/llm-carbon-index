@@ -8,11 +8,11 @@ import type { Model } from '../types';
 import { Leaf, Flame } from 'lucide-react';
 
 export default function Rankings() {
-  const { data, lang, setInspectModel } = usePageData();
+  const { data, models, lang, setInspectModel, accountingMethod, isScenario } = usePageData();
   const tt = useI18n(lang);
 
-  const greenest = byEfficiency(data.models).slice(0, 10);
-  const biggest = byTotalCo2(data.models, 'desc').slice(0, 10);
+  const greenest = byEfficiency(models).slice(0, 10);
+  const biggest = byTotalCo2(models, 'desc').slice(0, 10);
 
   const originClass = (m: Model) =>
     m.origin === 'CN' ? 'badge-cn' : m.origin === 'US' ? 'badge-us' : m.origin === 'EU' ? 'badge-eu' : 'badge';
@@ -86,7 +86,14 @@ export default function Rankings() {
           <h2 className="font-bold">{tt.rankFullTitle}</h2>
           <p className="text-xs text-[var(--text-muted)]">{tt.tableSubtitle}</p>
         </div>
-        <ModelsTable models={data.models} lang={lang} onInspect={setInspectModel} />
+        <ModelsTable
+          models={models}
+          lang={lang}
+          onInspect={setInspectModel}
+          isScenarioActive={isScenario}
+          accountingMethod={accountingMethod}
+          tiers={data.totals.tiers}
+        />
       </section>
     </div>
   );
