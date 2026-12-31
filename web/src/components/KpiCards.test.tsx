@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { KpiCards } from './KpiCards';
+import { maxMitigationPotentialPct } from '../lib/scenario';
 import type { LatestData, Model, Totals } from '../types';
 
 const totals = {
@@ -31,11 +32,14 @@ describe('KpiCards', () => {
     expect(screen.getByText('87.5')).toBeInTheDocument();
   });
 
-  it('shows ~90.6% maximum mitigation potential on the real data slice', () => {
+  it('shows the computed maximum mitigation potential on the real data slice', () => {
     const __filename = fileURLToPath(import.meta.url);
     const fixturePath = path.resolve(path.dirname(__filename), '../../public/data/latest.json');
     const data = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as LatestData;
     render(<KpiCards totals={data.totals} lang="en" models={data.models} />);
-    expect(screen.getByText('90.6')).toBeInTheDocument();
+    // latest.json is refreshed daily, so assert the displayed figure matches the
+    // shared calculation rather than a percentage pinned to one data day.
+    const expected = maxMitigationPotentialPct(data.models, 'location').toFixed(1);
+    expect(screen.getByText(expected)).toBeInTheDocument();
   });
 });
