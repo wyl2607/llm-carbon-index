@@ -1,0 +1,4095 @@
+{
+  "methodology_version": "0.10.0",
+  "generated_at": "2026-12-31T14:47:05.724701Z",
+  "data_date": "2026-12-30",
+  "source_citation": "Source: OpenRouter (openrouter.ai/rankings), as of 2026-12-30",
+  "scope_note": "Estimated CO2 footprint of LLM-inference traffic visible through OpenRouter. NOT global data-center emissions. All figures are estimates with uncertainty.",
+  "assumptions": {
+    "input_output_ratio": "80:20",
+    "pue_band": "1.1 / 1.25 / 1.56",
+    "prefill_alpha": "0.1 / 0.2 / 0.3",
+    "embodied_ratio_of_operational": "0.28 / 0.39 / 0.54",
+    "water_l_per_kwh": "onsite 0.3/0.9/1.8 + offsite EWIF 2.0/3.14/4.35"
+  },
+  "sources": [
+    {
+      "id": "C-GRID-MEE-2022",
+      "title": "2022年电力二氧化碳排放因子公告 (2024年第33号)",
+      "publisher": "生态环境部 + 国家统计局 (MEE + NBS, China)",
+      "url": "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk01/202412/t20241226_1099413.html",
+      "version": "2022 (published 2024-12-20)",
+      "accessed": "2026-06-18"
+    },
+    {
+      "id": "C-GRID-UNMAPPED-ANNUAL",
+      "title": "Annual regional envelope for unmapped inference locations",
+      "publisher": "LLM Carbon Index (derived from EPA, Ember and MEE+NBS factors)",
+      "url": "https://github.com/wyl2607/llm-carbon-index/blob/main/data/grid/annual_factors.yaml",
+      "version": "0.10.0",
+      "accessed": "2026-09-30"
+    },
+    {
+      "id": "E-CLASS-GAP",
+      "title": "Bracketing band between E-CLASS-SMALL and E-CLASS-LARGE (15-30B active)",
+      "publisher": "LLM Carbon Index (derived)",
+      "url": "https://github.com/wyl2607/llm-carbon-index/issues/149",
+      "version": "0.9.0",
+      "accessed": "2026-09-22"
+    },
+    {
+      "id": "E-CLASS-LARGE",
+      "title": "AI Energy Score v2 + EcoLogits (30-100B synthesis)",
+      "publisher": "Hugging Face / GenAI Impact",
+      "url": "https://huggingface.co/spaces/AIEnergyScore",
+      "version": "v2",
+      "accessed": "2026-09-22"
+    },
+    {
+      "id": "E-CLASS-SMALL",
+      "title": "AI Energy Score v2 + EcoLogits (small-model synthesis)",
+      "publisher": "Hugging Face / GenAI Impact",
+      "url": "https://huggingface.co/spaces/AIEnergyScore",
+      "version": "v2",
+      "accessed": "2026-09-22"
+    },
+    {
+      "id": "E-DEEPSEEK-V4-FLASH",
+      "title": "AI Energy Score v2",
+      "publisher": "Hugging Face / Salesforce / CMU",
+      "url": "https://huggingface.co/spaces/AIEnergyScore",
+      "version": "v2",
+      "accessed": "2026-09-22"
+    },
+    {
+      "id": "E-DEEPSEEK-V4-PRO",
+      "title": "AI Energy Score v2",
+      "publisher": "Hugging Face / Salesforce / CMU",
+      "url": "https://huggingface.co/spaces/AIEnergyScore",
+      "version": "v2",
+      "accessed": "2026-09-22"
+    },
+    {
+      "id": "E-MINIMAX-M3",
+      "title": "AI Energy Score v2",
+      "publisher": "Hugging Face / Salesforce / CMU",
+      "url": "https://huggingface.co/spaces/AIEnergyScore",
+      "version": "v2",
+      "accessed": "2026-09-22"
+    },
+    {
+      "id": "GRID-EIA-PJM-HOURLY",
+      "title": "EIA Electricity Hourly Grid Monitor (RTO fuel-type data)",
+      "publisher": "U.S. Energy Information Administration",
+      "url": "https://api.eia.gov",
+      "version": "v2",
+      "accessed": "2026-06-18"
+    }
+  ],
+  "models": [
+    {
+      "slug": "deepseek/deepseek-v4.1-flash-20261214",
+      "display_name": "DeepSeek V4.1 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 20554716659052,
+      "est_output_tokens": 4110943331810,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.00245,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 2877660.3322671,
+        "mid": 18129260.09328308,
+        "high": 108528903.9597912
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-GAP",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 2146159.0758048035,
+        "mid": 15364547.929057412,
+        "high": 114788851.14019197
+      },
+      "co2_kg_embodied": {
+        "low": 600924.541225345,
+        "mid": 5992173.692332391,
+        "high": 61985979.61570367
+      },
+      "co2_kg_total": {
+        "low": 2747083.6170301484,
+        "mid": 21356721.621389803,
+        "high": 176774830.75589564
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 2146159.0758048035,
+        "mid": 15364547.929057412,
+        "high": 114788851.14019197
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 8273273.455267912,
+        "mid": 91552763.47107956,
+        "high": 834315949.1908948
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_ENERGY_BAND_GAP",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 2450.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "deepseek/deepseek-v4.1-flash-20261017",
+      "display_name": "DeepSeek V4.1 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 4460896955918,
+      "est_output_tokens": 892179391184,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.00245,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 624525.5738287001,
+        "mid": 3934511.1151204593,
+        "high": 23553535.9272504
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-GAP",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 465771.1729614446,
+        "mid": 3334498.1700645895,
+        "high": 24912103.879534204
+      },
+      "co2_kg_embodied": {
+        "low": 130415.9284292045,
+        "mid": 1300454.28632519,
+        "high": 13452536.09494847
+      },
+      "co2_kg_total": {
+        "low": 596187.1013906491,
+        "mid": 4634952.456389779,
+        "high": 38364639.97448267
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 465771.1729614446,
+        "mid": 3334498.1700645895,
+        "high": 24912103.879534204
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 1795511.0247575126,
+        "mid": 19869281.131358318,
+        "high": 181067807.44073743
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_ENERGY_BAND_GAP",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 2450.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "tencent/hy4.1-flash-20261224",
+      "display_name": "tencent/hy4.1-flash-20261224",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 3313394776181,
+      "est_output_tokens": 662678955236,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 1855501.0746610002,
+        "mid": 5964110.597125,
+        "high": 17494724.418234
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 463318.6183428518,
+        "mid": 2982055.2985625006,
+        "high": 18503820.12267774
+      },
+      "co2_kg_embodied": {
+        "low": 129729.21313599852,
+        "mid": 1163001.5664393753,
+        "high": 9992062.86624598
+      },
+      "co2_kg_total": {
+        "low": 593047.8314788503,
+        "mid": 4145056.865001876,
+        "high": 28495882.98892372
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 463318.6183428518,
+        "mid": 2982055.2985625006,
+        "high": 18503820.12267774
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 5334565.589650375,
+        "mid": 30118758.515481252,
+        "high": 134490693.96517387
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "deepseek/deepseek-v4.1-flash-20260910",
+      "display_name": "DeepSeek V4.1 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 1388241078076,
+      "est_output_tokens": 277648215615,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.00245,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 194353.75093055,
+        "mid": 1224428.63086264,
+        "high": 7329912.8922396
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-GAP",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 144949.0274440042,
+        "mid": 1037703.2646560874,
+        "high": 7752702.2678639805
+      },
+      "co2_kg_embodied": {
+        "low": 40585.72768432118,
+        "mid": 404704.2732158741,
+        "high": 4186459.2246465497
+      },
+      "co2_kg_total": {
+        "low": 185534.75512832537,
+        "mid": 1442407.5378719615,
+        "high": 11939161.492510531
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 144949.0274440042,
+        "mid": 1037703.2646560874,
+        "high": 7752702.2678639805
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 558767.0339253313,
+        "mid": 6183364.585856332,
+        "high": 56348705.35909192
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_ENERGY_BAND_GAP",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 2450.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "upstage/solar-mini-4-5-20261125",
+      "display_name": "upstage/solar-mini-4-5-20261125",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 1248382510484,
+      "est_output_tokens": 249676502097,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 699094.2058714,
+        "mid": 2247088.5188720003,
+        "high": 6591459.655357201
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 174563.82320608856,
+        "mid": 1123544.2594360001,
+        "high": 6971655.048278205
+      },
+      "co2_kg_embodied": {
+        "low": 48877.870497704804,
+        "mid": 438182.2611800401,
+        "high": 3764693.726070231
+      },
+      "co2_kg_total": {
+        "low": 223441.69370379337,
+        "mid": 1561726.52061604,
+        "high": 10736348.774348436
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 174563.82320608856,
+        "mid": 1123544.2594360001,
+        "high": 6971655.048278205
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 2009895.8418802747,
+        "mid": 11347797.020303601,
+        "high": 50671846.100558475
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "z-ai/glm-5.3-flash-20260826",
+      "display_name": "Z.ai GLM-5.3 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 1035320550709,
+      "est_output_tokens": 207064110142,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.00245,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 144944.87709935,
+        "mid": 913152.72572573,
+        "high": 5466492.507745199
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-GAP",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 108099.88934069524,
+        "mid": 773896.9350525561,
+        "high": 5781799.795591942
+      },
+      "co2_kg_embodied": {
+        "low": 30267.969015394672,
+        "mid": 301819.8046704969,
+        "high": 3122171.889619649
+      },
+      "co2_kg_total": {
+        "low": 138367.8583560899,
+        "mid": 1075716.739723053,
+        "high": 8903971.685211591
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 108099.88934069524,
+        "mid": 773896.9350525561,
+        "high": 5781799.795591942
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 416716.52166063123,
+        "mid": 4611421.264914936,
+        "high": 42023661.15329121
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_ENERGY_BAND_GAP",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 2450.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "minimax/minimax-m4-20261203",
+      "display_name": "minimax/minimax-m4-20261203",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 958319161974,
+      "est_output_tokens": 191663832395,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 536658.7307058,
+        "mid": 1724974.491554,
+        "high": 5059925.175224399
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 134003.68505723827,
+        "mid": 862487.245777,
+        "high": 5351781.659331343
+      },
+      "co2_kg_embodied": {
+        "low": 37521.03181602672,
+        "mid": 336370.02585303,
+        "high": 2889962.0960389255
+      },
+      "co2_kg_total": {
+        "low": 171524.716873265,
+        "mid": 1198857.27163003,
+        "high": 8241743.755370269
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 134003.68505723827,
+        "mid": 862487.245777,
+        "high": 5351781.659331343
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 1542893.8507791748,
+        "mid": 8711121.1823477,
+        "high": 38898174.78453757
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "openai/gpt-6-luna-20260922",
+      "display_name": "GPT-6 Luna",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 949840361189,
+      "est_output_tokens": 189968072238,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 531910.6022662,
+        "mid": 1709712.650141,
+        "high": 5015157.107079599
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.16,
+      "co2_kg": {
+        "low": 227883.1996722761,
+        "mid": 772435.2612266445,
+        "high": 3047123.9270453923
+      },
+      "co2_kg_embodied": {
+        "low": 63807.29590823731,
+        "mid": 301249.75187839137,
+        "high": 1645446.9206045119
+      },
+      "co2_kg_total": {
+        "low": 291690.4955805134,
+        "mid": 1073685.0131050358,
+        "high": 4692570.847649904
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 22788.31996722761,
+        "mid": 77243.52612266445,
+        "high": 304712.39270453923
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 1419137.4868462214,
+        "mid": 8012397.363620782,
+        "high": 35778130.80190585
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "moonshotai/kimi-k3.1-pro-20261023",
+      "display_name": "Moonshot Kimi K3.1 Pro",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 829148713260,
+      "est_output_tokens": 165829742652,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 464323.2794256001,
+        "mid": 1492467.683868,
+        "high": 4377905.2060128
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 346292.30179561255,
+        "mid": 1264866.36207813,
+        "high": 4630422.778295619
+      },
+      "co2_kg_embodied": {
+        "low": 96961.84450277152,
+        "mid": 493297.88121047075,
+        "high": 2500428.3002796345
+      },
+      "co2_kg_total": {
+        "low": 443254.14629838406,
+        "mid": 1758164.2432886008,
+        "high": 7130851.0785752535
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 346292.30179561255,
+        "mid": 1264866.36207813,
+        "high": 4630422.778295619
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 1334929.4283486002,
+        "mid": 7536961.8035334,
+        "high": 33655146.271223396
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "mistralai/mistral-5-flash-20261217",
+      "display_name": "mistralai/mistral-5-flash-20261217",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 794011991032,
+      "est_output_tokens": 158802398206,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 444646.7149772,
+        "mid": 1429221.5838559999,
+        "high": 4192383.3126455997
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 111028.28472980685,
+        "mid": 714610.7919279998,
+        "high": 4434199.982118999
+      },
+      "co2_kg_embodied": {
+        "low": 31087.91972434592,
+        "mid": 278698.2088519199,
+        "high": 2394467.9903442594
+      },
+      "co2_kg_total": {
+        "low": 142116.2044541528,
+        "mid": 993309.0007799198,
+        "high": 6828667.972463258
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 111028.28472980685,
+        "mid": 714610.7919279998,
+        "high": 4434199.982118999
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 1278359.30555945,
+        "mid": 7217568.9984728,
+        "high": 32228946.715963047
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "anthropic/claude-opus-5.5-20260921",
+      "display_name": "Claude Opus 5.5",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 668045795277,
+      "est_output_tokens": 133609159055,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 374105.64535440004,
+        "mid": 1202482.431497,
+        "high": 3527281.7990592
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.15,
+      "co2_kg": {
+        "low": 160275.78904350742,
+        "mid": 538589.096299119,
+        "high": 2143116.264926696
+      },
+      "co2_kg_embodied": {
+        "low": 44877.220932182085,
+        "mid": 210049.7475566564,
+        "high": 1157282.783060416
+      },
+      "co2_kg_total": {
+        "low": 205153.00997568952,
+        "mid": 748638.8438557753,
+        "high": 3300399.0479871123
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 16027.578904350743,
+        "mid": 53858.9096299119,
+        "high": 214311.62649266963
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 989509.431962388,
+        "mid": 5586733.376735061,
+        "high": 24946700.523846187
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "meta/muse-ember-1.1-20261208",
+      "display_name": "meta/muse-ember-1.1-20261208",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 641862147709,
+      "est_output_tokens": 128372429542,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 359442.8027174,
+        "mid": 1155351.8658770001,
+        "high": 3389032.1399052
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 89752.86783853479,
+        "mid": 577675.9329385002,
+        "high": 3584511.513734932
+      },
+      "co2_kg_embodied": {
+        "low": 25130.802994789745,
+        "mid": 225293.61384601507,
+        "high": 1935636.2174168634
+      },
+      "co2_kg_total": {
+        "low": 114883.67083332453,
+        "mid": 802969.5467845153,
+        "high": 5520147.731151795
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 89752.86783853479,
+        "mid": 577675.9329385002,
+        "high": 3584511.513734932
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 1033398.057812525,
+        "mid": 5834526.9226788515,
+        "high": 26053184.575521223
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "typesafe/jev-1.16-20261216",
+      "display_name": "typesafe/jev-1.16-20261216",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 597786157329,
+      "est_output_tokens": 119557231466,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 334760.2481046,
+        "mid": 1076015.0831930002,
+        "high": 3156310.9106988
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 83589.63395171863,
+        "mid": 538007.5415965002,
+        "high": 3338366.9240279067
+      },
+      "co2_kg_embodied": {
+        "low": 23405.09750648122,
+        "mid": 209822.9412226351,
+        "high": 1802718.1389750699
+      },
+      "co2_kg_total": {
+        "low": 106994.73145819985,
+        "mid": 747830.4828191353,
+        "high": 5141085.063002977
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 83589.63395171863,
+        "mid": 538007.5415965002,
+        "high": 3338366.9240279067
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 962435.713300725,
+        "mid": 5433876.170124651,
+        "high": 24264140.12599702
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "moonshotai/kimi-k3.2-flash-20261221",
+      "display_name": "moonshotai/kimi-k3.2-flash-20261221",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 498852447760,
+      "est_output_tokens": 99770489552,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 279357.37074559997,
+        "mid": 897934.405968,
+        "high": 2633940.9241728
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 69755.53547517632,
+        "mid": 448967.202984,
+        "high": 2785866.6366790873
+      },
+      "co2_kg_embodied": {
+        "low": 19531.549933049373,
+        "mid": 175097.20916376,
+        "high": 1504367.9838067072
+      },
+      "co2_kg_total": {
+        "low": 89287.0854082257,
+        "mid": 624064.4121477599,
+        "high": 4290234.620485795
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 69755.53547517632,
+        "mid": 448967.202984,
+        "high": 2785866.6366790873
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 803152.4408935999,
+        "mid": 4534568.7501384,
+        "high": 20248420.8545784
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "anthropic/claude-haiku-5.5-20261007",
+      "display_name": "Claude Haiku 5.5",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 457853329681,
+      "est_output_tokens": 91570665936,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 256397.864621,
+        "mid": 824135.993425,
+        "high": 2417465.580714
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.15,
+      "co2_kg": {
+        "low": 109846.96588117882,
+        "mid": 369128.60288009525,
+        "high": 1468810.8580693756
+      },
+      "co2_kg_embodied": {
+        "low": 30757.150446730073,
+        "mid": 143960.15512323714,
+        "high": 793157.8633574629
+      },
+      "co2_kg_total": {
+        "low": 140604.1163279089,
+        "mid": 513088.7580033324,
+        "high": 2261968.7214268385
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 10984.696588117884,
+        "mid": 36912.86028800953,
+        "high": 146881.08580693757
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 678172.3519225448,
+        "mid": 3828935.82545255,
+        "high": 17097525.31959976
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "minimax/minimax-m3.1-flash-20261019",
+      "display_name": "MiniMax M3.1 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 451648336670,
+      "est_output_tokens": 90329667334,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.00245,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 63230.7671338,
+        "mid": 398353.83294294,
+        "high": 2384703.2176176
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-GAP",
+      "region": "cn-east",
+      "carbon_intensity_gco2_kwh": 562.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 39089.26024211516,
+        "mid": 279843.56764241535,
+        "high": 2090717.0049497024
+      },
+      "co2_kg_embodied": {
+        "low": 10944.992867792245,
+        "mid": 109138.991380542,
+        "high": 1128987.1826728394
+      },
+      "co2_kg_total": {
+        "low": 50034.253109907404,
+        "mid": 388982.55902295734,
+        "high": 3219704.1876225416
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 39089.26024211516,
+        "mid": 279843.56764241535,
+        "high": 2090717.0049497024
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 181788.45550967497,
+        "mid": 2011686.8563618471,
+        "high": 18332405.985435303
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_ENERGY_BAND_GAP",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 2450.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "qwen/qwen4-35b-a3b-20261203",
+      "display_name": "qwen/qwen4-35b-a3b-20261203",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 423988875367,
+      "est_output_tokens": 84797775073,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 237433.7702048,
+        "mid": 763179.975659,
+        "high": 2238661.2619344
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 59287.21242013857,
+        "mid": 381589.98782949994,
+        "high": 2367787.2435227768
+      },
+      "co2_kg_embodied": {
+        "low": 16600.4194776388,
+        "mid": 148820.095253505,
+        "high": 1278605.1115022996
+      },
+      "co2_kg_total": {
+        "low": 75887.63189777736,
+        "mid": 530410.0830830049,
+        "high": 3646392.3550250763
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 59287.21242013857,
+        "mid": 381589.98782949994,
+        "high": 2367787.2435227768
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 682622.0893387999,
+        "mid": 3854058.8770779497,
+        "high": 17209708.451120697
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "google/gemini-4-neon-20261118",
+      "display_name": "Gemini 4 Neon",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 415905554616,
+      "est_output_tokens": 83181110923,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 232907.11058460004,
+        "mid": 748629.998308,
+        "high": 2195981.3283708002
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.1,
+      "co2_kg": {
+        "low": 99782.96608549471,
+        "mid": 320730.96241781453,
+        "high": 1334240.8036585136
+      },
+      "co2_kg_embodied": {
+        "low": 27939.23050393852,
+        "mid": 125085.07534294768,
+        "high": 720490.0339755974
+      },
+      "co2_kg_total": {
+        "low": 127722.19658943324,
+        "mid": 445816.0377607622,
+        "high": 2054730.8376341108
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 9978.296608549472,
+        "mid": 32073.096241781455,
+        "high": 133424.08036585138
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 589254.9897790381,
+        "mid": 3326911.7124807527,
+        "high": 14855813.686428465
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "nvidia/nemotron-3.5-super-vl-20261015:free",
+      "display_name": "NVIDIA Nemotron 3.5 Super VL",
+      "origin": "US",
+      "open_or_closed": "open",
+      "total_tokens": 400807615020,
+      "est_output_tokens": 80161523004,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.0012,
+        "high": 0.0025
+      },
+      "energy_kwh": {
+        "low": 56113.0661028,
+        "mid": 173148.88968864,
+        "high": 440888.37652199995
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-SMALL",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 24040.177038111575,
+        "mid": 84296.72467909253,
+        "high": 267876.2584246718
+      },
+      "co2_kg_embodied": {
+        "low": 6731.249570671242,
+        "mid": 32875.72262484609,
+        "high": 144653.17954932275
+      },
+      "co2_kg_total": {
+        "low": 30771.426608782815,
+        "mid": 117172.44730393862,
+        "high": 412529.4379739945
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 24040.177038111575,
+        "mid": 84296.72467909253,
+        "high": 267876.2584246718
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 161325.06504555,
+        "mid": 874401.892927632,
+        "high": 3389329.394512874
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 1200.0,
+        "high": 2500.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "mistralai/mistral-5-nano-20261217",
+      "display_name": "mistralai/mistral-5-nano-20261217",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 338459362499,
+      "est_output_tokens": 67691872500,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 189537.2429998,
+        "mid": 609226.852499,
+        "high": 1787065.4339963999
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 47327.44957705006,
+        "mid": 304613.42624949996,
+        "high": 1890143.3682293124
+      },
+      "co2_kg_embodied": {
+        "low": 13251.685881574018,
+        "mid": 118799.23623730498,
+        "high": 1020677.4188438287
+      },
+      "co2_kg_total": {
+        "low": 60579.13545862408,
+        "mid": 423412.66248680494,
+        "high": 2910820.787073141
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 47327.44957705006,
+        "mid": 304613.42624949996,
+        "high": 1890143.3682293124
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 544919.573624425,
+        "mid": 3076595.60511995,
+        "high": 13738065.523847323
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "perplexity/pplx-decider-v1.3-20261112:free",
+      "display_name": "perplexity/pplx-decider-v1.3-20261112:free",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 338451645550,
+      "est_output_tokens": 67690329110,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 189532.92150800003,
+        "mid": 609212.96199,
+        "high": 1787024.6885040002
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 47326.37050054761,
+        "mid": 304606.48099499993,
+        "high": 1890100.272536911
+      },
+      "co2_kg_embodied": {
+        "low": 13251.383740153331,
+        "mid": 118796.52758804998,
+        "high": 1020654.147169932
+      },
+      "co2_kg_total": {
+        "low": 60577.75424070094,
+        "mid": 423403.00858304993,
+        "high": 2910754.419706843
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 47326.37050054761,
+        "mid": 304606.48099499993,
+        "high": 1890100.272536911
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 544907.1493355,
+        "mid": 3076525.4580495,
+        "high": 13737752.292874498
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "typesafe/jev-1.14-20261014",
+      "display_name": "typesafe/jev-1.14-20261014",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 321150352007,
+      "est_output_tokens": 64230070401,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 179844.1971232,
+        "mid": 578070.633611,
+        "high": 1695673.8585936
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 44907.09602166305,
+        "mid": 289035.3168055,
+        "high": 1793480.326757279
+      },
+      "co2_kg_embodied": {
+        "low": 12573.986886065655,
+        "mid": 112723.77355414501,
+        "high": 968479.3764489307
+      },
+      "co2_kg_total": {
+        "low": 57481.082907728705,
+        "mid": 401759.090359645,
+        "high": 2761959.7032062095
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 44907.09602166305,
+        "mid": 289035.3168055,
+        "high": 1793480.326757279
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 517052.0667291999,
+        "mid": 2919256.69973555,
+        "high": 13035492.7879383
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "typesafe/jev-1.13-20260917",
+      "display_name": "typesafe/jev-1.13-20260917",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 317380782362,
+      "est_output_tokens": 63476156472,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 177733.238122,
+        "mid": 571285.40825,
+        "high": 1675770.5308680001
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 44379.989559063404,
+        "mid": 285642.704125,
+        "high": 1772428.9750884664
+      },
+      "co2_kg_embodied": {
+        "low": 12426.397076537754,
+        "mid": 111400.65460875,
+        "high": 957111.646547772
+      },
+      "co2_kg_total": {
+        "low": 56806.38663560116,
+        "mid": 397043.35873375,
+        "high": 2729540.6216362384
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 44379.989559063404,
+        "mid": 285642.704125,
+        "high": 1772428.9750884664
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 510983.05960075,
+        "mid": 2884991.3116625,
+        "high": 12882485.956047751
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "anthropic/claude-opus-5.6-20261221",
+      "display_name": "anthropic/claude-opus-5.6-20261221",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 273396370775,
+      "est_output_tokens": 54679274155,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 153101.967634,
+        "mid": 492113.467395,
+        "high": 1443532.837692
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 38229.5613182098,
+        "mid": 246056.7336975,
+        "high": 1526795.8117700745
+      },
+      "co2_kg_embodied": {
+        "low": 10704.277169098747,
+        "mid": 95962.126142025,
+        "high": 824469.7383558403
+      },
+      "co2_kg_total": {
+        "low": 48933.838487308545,
+        "mid": 342018.85983952496,
+        "high": 2351265.5501259146
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 38229.5613182098,
+        "mid": 246056.7336975,
+        "high": 1526795.8117700745
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 440168.15694774996,
+        "mid": 2485173.01034475,
+        "high": 11097158.689757248
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "xiaomi/mimo-v2.6-flash-20260921",
+      "display_name": "xiaomi/mimo-v2.6-flash-20260921",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 261460839101,
+      "est_output_tokens": 52292167820,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 146418.0698962,
+        "mid": 470629.51038100006,
+        "high": 1380513.2304516002
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 36560.59205308114,
+        "mid": 235314.75519050003,
+        "high": 1460141.2335840485
+      },
+      "co2_kg_embodied": {
+        "low": 10236.965774862721,
+        "mid": 91772.75452429501,
+        "high": 788476.2661353862
+      },
+      "co2_kg_total": {
+        "low": 46797.55782794386,
+        "mid": 327087.50971479504,
+        "high": 2248617.4997194344
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 36560.59205308114,
+        "mid": 235314.75519050003,
+        "high": 1460141.2335840485
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 420951.95095157495,
+        "mid": 2376679.02742405,
+        "high": 10612695.459096676
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "deepseek/deepseek-v4-flash-20260423",
+      "display_name": "DeepSeek V4 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 260020032858,
+      "est_output_tokens": 52004006572,
+      "wh_per_output_token": {
+        "low": 0.0015,
+        "mid": 0.0035,
+        "high": 0.008
+      },
+      "energy_kwh": {
+        "low": 109208.4138009,
+        "mid": 327625.24140219996,
+        "high": 915270.5156624
+      },
+      "energy_source": "ai_energy_score",
+      "energy_source_id": "E-DEEPSEEK-V4-FLASH",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 81447.63501271122,
+        "mid": 277662.39208836446,
+        "high": 968063.3190058073
+      },
+      "co2_kg_embodied": {
+        "low": 22805.337803559145,
+        "mid": 108288.33291446214,
+        "high": 522754.192263136
+      },
+      "co2_kg_total": {
+        "low": 104252.97281627037,
+        "mid": 385950.7250028266,
+        "high": 1490817.5112689433
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 81447.63501271122,
+        "mid": 277662.39208836446,
+        "high": 968063.3190058073
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 313974.1896775875,
+        "mid": 1654507.4690811099,
+        "high": 7036142.0891547
+      },
+      "flags": [
+        "FALLBACK_GRID_ANNUAL"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 1500.0,
+        "mid": 3500.0,
+        "high": 8000.0
+      },
+      "capability_index": 24.0,
+      "capability_source_id": "Q-AAII-V41",
+      "on_frontier": false,
+      "frontier_reference_slug": "minimax/minimax-m3-20260531",
+      "rightsizing_gap_pct": {
+        "low": 0.0,
+        "mid": 0.5714285714285714,
+        "high": 0.9
+      },
+      "avoidable_co2_kg": {
+        "low": 0.0,
+        "mid": 158664.22405049397,
+        "high": 871256.9871052266
+      }
+    },
+    {
+      "slug": "z-ai/glm-5.3-20260816",
+      "display_name": "Z.ai GLM-5.3",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 241621883655,
+      "est_output_tokens": 48324376731,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 135308.2548468,
+        "mid": 434919.390579,
+        "high": 1275763.5456984001
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 100912.89646474345,
+        "mid": 368594.18351570255,
+        "high": 1349349.587014284
+      },
+      "co2_kg_embodied": {
+        "low": 28255.611010128167,
+        "mid": 143751.731571124,
+        "high": 728648.7769877134
+      },
+      "co2_kg_total": {
+        "low": 129168.50747487161,
+        "mid": 512345.91508682654,
+        "high": 2077998.3640019973
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 100912.89646474345,
+        "mid": 368594.18351570255,
+        "high": 1349349.587014284
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 389011.23268455,
+        "mid": 2196342.92242395,
+        "high": 9807432.257556451
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "openai/gpt-6.2-sol-20261117",
+      "display_name": "GPT-6.2 Sol",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 240136115406,
+      "est_output_tokens": 48027223081,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 134476.22462700002,
+        "mid": 432245.00773,
+        "high": 1267918.689342
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.16,
+      "co2_kg": {
+        "low": 57612.82481922021,
+        "mid": 195285.02958219344,
+        "high": 770365.7718694716
+      },
+      "co2_kg_embodied": {
+        "low": 16131.59094938166,
+        "mid": 76161.16153705545,
+        "high": 415997.5168095147
+      },
+      "co2_kg_total": {
+        "low": 73744.41576860187,
+        "mid": 271446.19111924886,
+        "high": 1186363.2886789865
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 5761.282481922021,
+        "mid": 19528.502958219346,
+        "high": 77036.57718694716
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 358782.567304836,
+        "mid": 2025673.0042258718,
+        "high": 9045331.929765826
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "anthropic/claude-sonnet-5.5-20260928",
+      "display_name": "Claude Sonnet 5.5",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 238136676266,
+      "est_output_tokens": 47627335253,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 133356.5387086,
+        "mid": 428646.017278,
+        "high": 1257361.6506827998
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.15,
+      "co2_kg": {
+        "low": 57133.124642863724,
+        "mid": 191989.55845913378,
+        "high": 763951.4952256191
+      },
+      "co2_kg_embodied": {
+        "low": 15997.274900001845,
+        "mid": 74875.92779906218,
+        "high": 412533.8074218343
+      },
+      "co2_kg_total": {
+        "low": 73130.39954286558,
+        "mid": 266865.48625819595,
+        "high": 1176485.3026474533
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 5713.312464286373,
+        "mid": 19198.95584591338,
+        "high": 76395.14952256191
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 352728.044884247,
+        "mid": 1991489.3962735878,
+        "high": 8892690.2744541
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "openai/gpt-6.3-astra-20261211",
+      "display_name": "openai/gpt-6.3-astra-20261211",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 230090311411,
+      "est_output_tokens": 46018062282,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 128850.5743898,
+        "mid": 414162.560539,
+        "high": 1214876.8442484003
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 32173.988425133062,
+        "mid": 207081.2802695,
+        "high": 1284950.940624648
+      },
+      "co2_kg_embodied": {
+        "low": 9008.71675903726,
+        "mid": 80761.69930510501,
+        "high": 693873.5079373099
+      },
+      "co2_kg_total": {
+        "low": 41182.70518417032,
+        "mid": 287842.979574605,
+        "high": 1978824.448561958
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 32173.988425133062,
+        "mid": 207081.2802695,
+        "high": 1284950.940624648
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 370445.40137067495,
+        "mid": 2091520.93072195,
+        "high": 9339365.740159577
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "anthropic/claude-sonnet-5.6-20261221",
+      "display_name": "anthropic/claude-sonnet-5.6-20261221",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 220462907088,
+      "est_output_tokens": 44092581418,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 123459.22796999999,
+        "mid": 396833.23276,
+        "high": 1164044.149428
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 30827.769224109,
+        "mid": 198416.61638,
+        "high": 1231186.2159670072
+      },
+      "co2_kg_embodied": {
+        "low": 8631.77538275052,
+        "mid": 77382.4803882,
+        "high": 664840.5566221839
+      },
+      "co2_kg_total": {
+        "low": 39459.54460685952,
+        "mid": 275799.0967682,
+        "high": 1896026.772589191
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 30827.769224109,
+        "mid": 198416.61638,
+        "high": 1231186.2159670072
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 354945.2804137499,
+        "mid": 2004007.825438,
+        "high": 8948589.398727749
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "google/gemini-3.8-flash-20260902",
+      "display_name": "Gemini 3.8 Flash",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 207915560731,
+      "est_output_tokens": 41583112146,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 116432.714009,
+        "mid": 374248.00931500003,
+        "high": 1097794.160658
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.1,
+      "co2_kg": {
+        "low": 49882.55413946276,
+        "mid": 160336.78116271188,
+        "high": 667001.0096372864
+      },
+      "co2_kg_embodied": {
+        "low": 13967.115159049574,
+        "mid": 62531.344653457636,
+        "high": 360180.5452041347
+      },
+      "co2_kg_total": {
+        "low": 63849.66929851233,
+        "mid": 222868.12581616952,
+        "high": 1027181.5548414211
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 4988.255413946276,
+        "mid": 16033.678116271189,
+        "high": 66700.10096372865
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 294574.76644277,
+        "mid": 1663158.1533958602,
+        "high": 7426577.49685137
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "deepseek/deepseek-v4-flash-20260731",
+      "display_name": "DeepSeek V4 Flash",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 203276121549,
+      "est_output_tokens": 40655224310,
+      "wh_per_output_token": {
+        "low": 0.0015,
+        "mid": 0.0035,
+        "high": 0.008
+      },
+      "energy_kwh": {
+        "low": 85375.97105085,
+        "mid": 256127.91315230003,
+        "high": 715531.9478536
+      },
+      "energy_source": "ai_energy_score",
+      "energy_source_id": "E-DEEPSEEK-V4-FLASH",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 63673.39920972393,
+        "mid": 217068.40639657425,
+        "high": 756803.8306057957
+      },
+      "co2_kg_embodied": {
+        "low": 17828.551778722704,
+        "mid": 84656.67849466397,
+        "high": 408674.0685271297
+      },
+      "co2_kg_total": {
+        "low": 81501.95098844664,
+        "mid": 301725.08489123825,
+        "high": 1165477.8991329256
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 63673.39920972393,
+        "mid": 217068.40639657425,
+        "high": 756803.8306057957
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 245455.91677119373,
+        "mid": 1293445.961419115,
+        "high": 5500651.84912455
+      },
+      "flags": [
+        "FALLBACK_GRID_ANNUAL"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 1500.0,
+        "mid": 3500.0,
+        "high": 8000.0
+      },
+      "capability_index": 24.0,
+      "capability_source_id": "Q-AAII-V41",
+      "on_frontier": false,
+      "frontier_reference_slug": "minimax/minimax-m3-20260531",
+      "rightsizing_gap_pct": {
+        "low": 0.0,
+        "mid": 0.5714285714285714,
+        "high": 0.9
+      },
+      "avoidable_co2_kg": {
+        "low": 0.0,
+        "mid": 124039.089369471,
+        "high": 681123.4475452162
+      }
+    },
+    {
+      "slug": "nvidia/nemotron-3-ultra-550b-a55b-20260604:free",
+      "display_name": "NVIDIA Nemotron 3 Ultra 550B",
+      "origin": "US",
+      "open_or_closed": "open",
+      "total_tokens": 161343377000,
+      "est_output_tokens": 32268675400,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 90352.29112000001,
+        "mid": 290418.0786,
+        "high": 851893.03056
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 38709.078387277994,
+        "mid": 141388.67917431082,
+        "high": 517595.67672131705
+      },
+      "co2_kg_embodied": {
+        "low": 10838.54194843784,
+        "mid": 55141.58487798122,
+        "high": 279501.6654295112
+      },
+      "co2_kg_total": {
+        "low": 49547.62033571584,
+        "mid": 196530.26405229204,
+        "high": 797097.3421508283
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 38709.078387277994,
+        "mid": 141388.67917431082,
+        "high": 517595.67672131705
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 259762.83697,
+        "mid": 1466611.2969300002,
+        "high": 6548927.67243
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "particle-ai/particle-1-20261027:free",
+      "display_name": "Particle-1",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 145796360488,
+      "est_output_tokens": 29159272098,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 81645.961874,
+        "mid": 262433.44888,
+        "high": 769804.78338
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 34979.079102575124,
+        "mid": 127764.49347496721,
+        "high": 467720.2577123499
+      },
+      "co2_kg_embodied": {
+        "low": 9794.142148721035,
+        "mid": 49828.152455237214,
+        "high": 252568.93916466896
+      },
+      "co2_kg_total": {
+        "low": 44773.221251296156,
+        "mid": 177592.64593020442,
+        "high": 720289.1968770188
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 34979.079102575124,
+        "mid": 127764.49347496721,
+        "high": 467720.2577123499
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 234732.14038775,
+        "mid": 1325288.9168439999,
+        "high": 5917874.27223375
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "z-ai/glm-5.4-20261202",
+      "display_name": "z-ai/glm-5.4-20261202",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 136709744481,
+      "est_output_tokens": 27341948896,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 76557.45690900002,
+        "mid": 246077.540065,
+        "high": 721827.4508580001
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 19116.396990177305,
+        "mid": 123038.77003250002,
+        "high": 763462.4582234896
+      },
+      "co2_kg_embodied": {
+        "low": 5352.591157249646,
+        "mid": 47985.12031267501,
+        "high": 412269.7274406844
+      },
+      "co2_kg_total": {
+        "low": 24468.98814742695,
+        "mid": 171023.89034517502,
+        "high": 1175732.185664174
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 19116.396990177305,
+        "mid": 123038.77003250002,
+        "high": 763462.4582234896
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 220102.688613375,
+        "mid": 1242691.57732825,
+        "high": 5549048.528470876
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "openai/gpt-6.1-sol-20260929",
+      "display_name": "openai/gpt-6.1-sol-20260929",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 125245616337,
+      "est_output_tokens": 25049123267,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 70137.545148,
+        "mid": 225442.10940500002,
+        "high": 661296.854256
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 17513.3450234556,
+        "mid": 112721.05470250001,
+        "high": 699440.4568094861
+      },
+      "co2_kg_embodied": {
+        "low": 4903.736606567569,
+        "mid": 43961.21133397501,
+        "high": 377697.8466771225
+      },
+      "co2_kg_total": {
+        "low": 22417.081630023167,
+        "mid": 156682.26603647502,
+        "high": 1077138.3034866087
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 17513.3450234556,
+        "mid": 112721.05470250001,
+        "high": 699440.4568094861
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 201645.4423005,
+        "mid": 1138482.6524952503,
+        "high": 5083719.567093
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "z-ai/glm-5.2-20260616",
+      "display_name": "Z.ai GLM-5.2",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 119886187003,
+      "est_output_tokens": 23977237401,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 67136.26472240001,
+        "mid": 215795.136607,
+        "high": 632999.0673792
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 50070.226229965934,
+        "mid": 182886.3782744325,
+        "high": 669510.4535856324
+      },
+      "co2_kg_embodied": {
+        "low": 14019.663344390463,
+        "mid": 71325.68752702868,
+        "high": 361535.6449362415
+      },
+      "co2_kg_total": {
+        "low": 64089.8895743564,
+        "mid": 254212.06580146117,
+        "high": 1031046.0985218738
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 50070.226229965934,
+        "mid": 182886.3782744325,
+        "high": 669510.4535856324
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 193016.7610769,
+        "mid": 1089765.43986535,
+        "high": 4866180.3304776
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "FALLBACK_GRID_ANNUAL",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "google/gemma-4-31b-it-20260402",
+      "display_name": "Gemma 4 31B",
+      "origin": "US",
+      "open_or_closed": "open",
+      "total_tokens": 115407775668,
+      "est_output_tokens": 23081555134,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 64628.354374799994,
+        "mid": 207733.996204,
+        "high": 609353.0555304
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 27688.329809061663,
+        "mid": 101134.32154249109,
+        "high": 370232.52430194133
+      },
+      "co2_kg_embodied": {
+        "low": 7752.7323465372665,
+        "mid": 39442.385401571526,
+        "high": 199925.56312304834
+      },
+      "co2_kg_total": {
+        "low": 35441.06215559893,
+        "mid": 140576.7069440626,
+        "high": 570158.0874249897
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 2768.8329809061665,
+        "mid": 10113.432154249109,
+        "high": 37023.25243019414
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 185806.51882754997,
+        "mid": 1049056.6808302,
+        "high": 4684401.6143899495
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "openai/gpt-6.1-terra-20261026",
+      "display_name": "GPT-6.1 Terra",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 114500430661,
+      "est_output_tokens": 22900086132,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 64120.2411698,
+        "mid": 206100.775189,
+        "high": 604562.2738883999
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.16,
+      "co2_kg": {
+        "low": 27470.64198246484,
+        "mid": 93114.77347319151,
+        "high": 367321.7270808571
+      },
+      "co2_kg_embodied": {
+        "low": 7691.779755090156,
+        "mid": 36314.76165454469,
+        "high": 198353.73262366283
+      },
+      "co2_kg_total": {
+        "low": 35162.42173755499,
+        "mid": 129429.53512773619,
+        "high": 565675.45970452
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 2747.064198246484,
+        "mid": 9311.47734731915,
+        "high": 36732.17270808571
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 171072.80344102636,
+        "mid": 965870.6728457296,
+        "high": 4312947.261919845
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "xiaomi/mimo-v2.6-pro-20260921",
+      "display_name": "xiaomi/mimo-v2.6-pro-20260921",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 111525956466,
+      "est_output_tokens": 22305191293,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 62454.5356206,
+        "mid": 200746.72163800002,
+        "high": 588857.0501388
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 15594.89754446382,
+        "mid": 100373.36081900001,
+        "high": 622822.324790806
+      },
+      "co2_kg_embodied": {
+        "low": 4366.57131244987,
+        "mid": 39145.610719410004,
+        "high": 336324.0553870353
+      },
+      "co2_kg_total": {
+        "low": 19961.46885691369,
+        "mid": 139518.97153841,
+        "high": 959146.3801778413
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 15594.89754446382,
+        "mid": 100373.36081900001,
+        "high": 622822.324790806
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 179556.789909225,
+        "mid": 1013770.9442719001,
+        "high": 4526838.572942025
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "thinkingmachines/inkling-2-small-20261107",
+      "display_name": "thinkingmachines/inkling-2-small-20261107",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 105569936095,
+      "est_output_tokens": 21113987219,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 59119.164213200005,
+        "mid": 190025.88497100002,
+        "high": 557409.2625816
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 14762.055304036041,
+        "mid": 95012.94248550001,
+        "high": 589560.6288473067
+      },
+      "co2_kg_embodied": {
+        "low": 4133.375485130092,
+        "mid": 37055.047569345006,
+        "high": 318362.73957754567
+      },
+      "co2_kg_total": {
+        "low": 18895.430789166134,
+        "mid": 132067.99005484502,
+        "high": 907923.3684248524
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 14762.055304036041,
+        "mid": 95012.94248550001,
+        "high": 589560.6288473067
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 169967.59711295,
+        "mid": 959630.7191035501,
+        "high": 4285083.706096049
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "openai/gpt-5.6-luna-20260709",
+      "display_name": "GPT-5.6 Luna",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 98345305256,
+      "est_output_tokens": 19669061051,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 55073.370942999994,
+        "mid": 177021.54945999998,
+        "high": 519263.21175
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.16,
+      "co2_kg": {
+        "low": 23594.7468122624,
+        "mid": 79976.9989352326,
+        "high": 315495.4716621503
+      },
+      "co2_kg_embodied": {
+        "low": 6606.529107433473,
+        "mid": 31191.029584740714,
+        "high": 170367.55469756117
+      },
+      "co2_kg_total": {
+        "low": 30201.275919695872,
+        "mid": 111168.0285199733,
+        "high": 485863.0263597114
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 2359.47468122624,
+        "mid": 7997.69989352326,
+        "high": 31549.54716621503
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 146935.75367592397,
+        "mid": 829593.7893893438,
+        "high": 3704423.7526244996
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "deepseek/deepseek-v4-pro-20260813",
+      "display_name": "DeepSeek V4 Pro",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 97634148756,
+      "est_output_tokens": 19526829751,
+      "wh_per_output_token": {
+        "low": 0.0015,
+        "mid": 0.0035,
+        "high": 0.008
+      },
+      "energy_kwh": {
+        "low": 41006.34247725,
+        "mid": 123019.02743200002,
+        "high": 343672.20362
+      },
+      "energy_source": "ai_energy_score",
+      "energy_source_id": "E-DEEPSEEK-V4-PRO",
+      "region": "cn-north",
+      "carbon_intensity_gco2_kwh": 678.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 30582.530219533055,
+        "mid": 104258.62574862,
+        "high": 363495.2163248016
+      },
+      "co2_kg_embodied": {
+        "low": 8563.108461469255,
+        "mid": 40660.8640419618,
+        "high": 196287.41681539288
+      },
+      "co2_kg_total": {
+        "low": 39145.63868100231,
+        "mid": 144919.4897905818,
+        "high": 559782.6331401945
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 30582.530219533055,
+        "mid": 104258.62574862,
+        "high": 363495.2163248016
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 117893.23462209375,
+        "mid": 621246.0885316001,
+        "high": 2641980.06532875
+      },
+      "flags": [
+        "FALLBACK_GRID_ANNUAL",
+        "ON_FRONTIER",
+        "NO_FRONTIER_REFERENCE"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 1500.0,
+        "mid": 3500.0,
+        "high": 8000.0
+      },
+      "capability_index": 30.0,
+      "capability_source_id": "Q-AAII-V41",
+      "on_frontier": true,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "google/gemini-3-flash-preview-20251217",
+      "display_name": "Gemini 3 Flash Preview",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 94886044009,
+      "est_output_tokens": 18977208802,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 53136.184645400004,
+        "mid": 170794.879217,
+        "high": 500998.3123692
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.1,
+      "co2_kg": {
+        "low": 22764.809958254278,
+        "mid": 73172.60343709288,
+        "high": 304398.0302979013
+      },
+      "co2_kg_embodied": {
+        "low": 6374.146788311198,
+        "mid": 28537.315340466226,
+        "high": 164374.9363608667
+      },
+      "co2_kg_total": {
+        "low": 29138.956746565476,
+        "mid": 101709.91877755911,
+        "high": 468772.966658768
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 2276.4809958254277,
+        "mid": 7317.2603437092885,
+        "high": 30439.80302979013
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 134434.547152862,
+        "mid": 759012.4432403481,
+        "high": 3389253.583177638
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "google/gemini-helium-20261218",
+      "display_name": "google/gemini-helium-20261218",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 92353000349,
+      "est_output_tokens": 18470600070,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 51717.6801958,
+        "mid": 166235.400629,
+        "high": 487623.8418444
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 12913.904744891262,
+        "mid": 83117.7003145,
+        "high": 515749.985041985
+      },
+      "co2_kg_embodied": {
+        "low": 3615.893328569554,
+        "mid": 32415.903122655003,
+        "high": 278504.9919226719
+      },
+      "co2_kg_total": {
+        "low": 16529.798073460817,
+        "mid": 115533.603437155,
+        "high": 794254.976964657
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 12913.904744891262,
+        "mid": 83117.7003145,
+        "high": 515749.985041985
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 148688.330562925,
+        "mid": 839488.77317645,
+        "high": 3748608.2841788246
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "anthropic/claude-fable-5.2-20261109",
+      "display_name": "Claude Fable 5.2",
+      "origin": "US",
+      "open_or_closed": "closed",
+      "total_tokens": 85865696542,
+      "est_output_tokens": 17173139308,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 48084.790062800006,
+        "mid": 154558.25377399998,
+        "high": 453370.87773839995
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.15,
+      "co2_kg": {
+        "low": 20600.671933206988,
+        "mid": 69226.28393171351,
+        "high": 275460.41328039364
+      },
+      "co2_kg_embodied": {
+        "low": 5768.188141297957,
+        "mid": 26998.25073336827,
+        "high": 148748.62317141256
+      },
+      "co2_kg_total": {
+        "low": 26368.860074504944,
+        "mid": 96224.53466508178,
+        "high": 424209.0364518062
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 2060.067193320699,
+        "mid": 6922.6283931713515,
+        "high": 27546.041328039366
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 127184.26971610599,
+        "mid": 718077.6470340039,
+        "high": 3206465.5328048333
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "CLOSED_MODEL_ASSUMED",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "minimax/minimax-m3-20260531",
+      "display_name": "MiniMax M3",
+      "origin": "CN",
+      "open_or_closed": "open",
+      "total_tokens": 82625658055,
+      "est_output_tokens": 16525131611,
+      "wh_per_output_token": {
+        "low": 0.0008,
+        "mid": 0.0015,
+        "high": 0.003
+      },
+      "energy_kwh": {
+        "low": 18508.147404320003,
+        "mid": 44617.8553497,
+        "high": 109065.8686326
+      },
+      "energy_source": "ai_energy_score",
+      "energy_source_id": "E-MINIMAX-M3",
+      "region": "cn-east",
+      "carbon_intensity_gco2_kwh": 562.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-MEE-2022",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 11441.736725350625,
+        "mid": 31344.043383164248,
+        "high": 95620.22834757308
+      },
+      "co2_kg_embodied": {
+        "low": 3203.6862830981754,
+        "mid": 12224.176919434058,
+        "high": 51634.92330768947
+      },
+      "co2_kg_total": {
+        "low": 14645.4230084488,
+        "mid": 43568.2203025983,
+        "high": 147255.15165526254
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 11441.736725350625,
+        "mid": 31344.043383164248,
+        "high": 95620.22834757308
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 53210.923787420004,
+        "mid": 225320.169515985,
+        "high": 838443.8651131124
+      },
+      "flags": [
+        "FALLBACK_GRID_ANNUAL",
+        "ON_FRONTIER"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 800.0,
+        "mid": 1500.0,
+        "high": 3000.0
+      },
+      "capability_index": 29.0,
+      "capability_source_id": "Q-AAII-V41",
+      "on_frontier": true,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": {
+        "low": 0,
+        "mid": 0,
+        "high": 0
+      },
+      "avoidable_co2_kg": {
+        "low": 0.0,
+        "mid": 0.0,
+        "high": 0.0
+      }
+    },
+    {
+      "slug": "perplexity/pplx-decider-v1.2-20261016",
+      "display_name": "perplexity/pplx-decider-v1.2-20261016",
+      "origin": "OTHER",
+      "open_or_closed": "closed",
+      "total_tokens": 77851175117,
+      "est_output_tokens": 15570235023,
+      "wh_per_output_token": {
+        "low": 0.002,
+        "mid": 0.005,
+        "high": 0.012
+      },
+      "energy_kwh": {
+        "low": 43596.6580648,
+        "mid": 140132.11520899998,
+        "high": 411054.20461440005
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-LARGE",
+      "region": "default",
+      "carbon_intensity_gco2_kwh": 400.0,
+      "grid_source": "annual_factor",
+      "grid_source_id": "C-GRID-UNMAPPED-ANNUAL",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 10886.085518780561,
+        "mid": 70066.05760449998,
+        "high": 434763.8111365587
+      },
+      "co2_kg_embodied": {
+        "low": 3048.1039452585574,
+        "mid": 27325.762465754993,
+        "high": 234772.4580137417
+      },
+      "co2_kg_total": {
+        "low": 13934.189464039118,
+        "mid": 97391.82007025497,
+        "high": 669536.2691503004
+      },
+      "renewable_match_pct": null,
+      "co2_kg_market": {
+        "low": 10886.085518780561,
+        "mid": 70066.05760449998,
+        "high": 434763.8111365587
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 125340.39193629999,
+        "mid": 707667.1818054499,
+        "high": 3159979.1979732
+      },
+      "flags": [
+        "UNKNOWN_MODEL",
+        "FALLBACK_ENERGY_CLASS",
+        "UNMAPPED_SLUG",
+        "ASSUMED_REGION",
+        "FALLBACK_GRID_ANNUAL",
+        "CLOSED_MODEL_ASSUMED",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "carbon_intensity_gco2_kwh_range": {
+        "low": 227.0,
+        "mid": 400.0,
+        "high": 678.0
+      },
+      "energy_wh_per_mtok": {
+        "low": 2000.0,
+        "mid": 5000.0,
+        "high": 12000.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    },
+    {
+      "slug": "google/gemma-4-26b-a4b-it-20260403",
+      "display_name": "Gemma 4 26B",
+      "origin": "US",
+      "open_or_closed": "open",
+      "total_tokens": 77309165637,
+      "est_output_tokens": 15461833127,
+      "wh_per_output_token": {
+        "low": 0.0005,
+        "mid": 0.0012,
+        "high": 0.0025
+      },
+      "energy_kwh": {
+        "low": 10823.283189,
+        "mid": 33397.5595548,
+        "high": 85040.0822
+      },
+      "energy_source": "parameter_class_fallback",
+      "energy_source_id": "E-CLASS-SMALL",
+      "region": "us-east",
+      "carbon_intensity_gco2_kwh": 389.47624708735555,
+      "grid_source": "eia_live",
+      "grid_source_id": "GRID-EIA-PJM-HOURLY",
+      "pue": 1.25,
+      "co2_kg": {
+        "low": 4636.952889376925,
+        "mid": 16259.445196599943,
+        "high": 51668.90362491972
+      },
+      "co2_kg_embodied": {
+        "low": 1298.346809025539,
+        "mid": 6341.183626673978,
+        "high": 27901.207957456652
+      },
+      "co2_kg_total": {
+        "low": 5935.299698402464,
+        "mid": 22600.62882327392,
+        "high": 79570.11158237638
+      },
+      "renewable_match_pct": 100.0,
+      "co2_kg_market": {
+        "low": 463.6952889376925,
+        "mid": 1625.9445196599945,
+        "high": 5166.890362491973
+      },
+      "wue": 4.04,
+      "water_liters": {
+        "low": 31116.939168374996,
+        "mid": 168657.67575173997,
+        "high": 653745.6319125
+      },
+      "flags": [
+        "FALLBACK_ENERGY_CLASS",
+        "MARKET_RESIDUAL_FLOOR",
+        "FALLBACK_CAPABILITY",
+        "LOW_CONFIDENCE_GAP"
+      ],
+      "energy_wh_per_mtok": {
+        "low": 500.0,
+        "mid": 1200.0,
+        "high": 2500.0
+      },
+      "capability_index": null,
+      "capability_source_id": null,
+      "on_frontier": false,
+      "frontier_reference_slug": null,
+      "rightsizing_gap_pct": null,
+      "avoidable_co2_kg": null
+    }
+  ],
+  "totals": {
+    "total_tokens": 48125138931242,
+    "uncovered_tokens": 2501301374760,
+    "modeled_traffic_fraction": 0.9480250565440717,
+    "precision": {
+      "energy_measured_fraction": 0.01410569552421543,
+      "energy_class_fallback_fraction": 0.9858943044757845,
+      "grid_live_fraction": 0.0980210215309174,
+      "grid_annual_fallback_fraction": 0.9019789784690826,
+      "models_total": 50,
+      "models_measured": 4,
+      "grid_live_models": 16
+    },
+    "mapped_traffic_fraction": 0.710587693842642,
+    "unmapped_tokens": 11426706067474,
+    "unmapped_traffic_fraction": 0.23743736270142968,
+    "unmapped_slugs": [
+      {
+        "slug": "tencent/hy4.1-flash-20261224",
+        "total_tokens": 3313394776181
+      },
+      {
+        "slug": "upstage/solar-mini-4-5-20261125",
+        "total_tokens": 1248382510484
+      },
+      {
+        "slug": "minimax/minimax-m4-20261203",
+        "total_tokens": 958319161974
+      },
+      {
+        "slug": "mistralai/mistral-5-flash-20261217",
+        "total_tokens": 794011991032
+      },
+      {
+        "slug": "meta/muse-ember-1.1-20261208",
+        "total_tokens": 641862147709
+      },
+      {
+        "slug": "typesafe/jev-1.16-20261216",
+        "total_tokens": 597786157329
+      },
+      {
+        "slug": "moonshotai/kimi-k3.2-flash-20261221",
+        "total_tokens": 498852447760
+      },
+      {
+        "slug": "qwen/qwen4-35b-a3b-20261203",
+        "total_tokens": 423988875367
+      },
+      {
+        "slug": "mistralai/mistral-5-nano-20261217",
+        "total_tokens": 338459362499
+      },
+      {
+        "slug": "perplexity/pplx-decider-v1.3-20261112:free",
+        "total_tokens": 338451645550
+      },
+      {
+        "slug": "typesafe/jev-1.14-20261014",
+        "total_tokens": 321150352007
+      },
+      {
+        "slug": "typesafe/jev-1.13-20260917",
+        "total_tokens": 317380782362
+      },
+      {
+        "slug": "anthropic/claude-opus-5.6-20261221",
+        "total_tokens": 273396370775
+      },
+      {
+        "slug": "xiaomi/mimo-v2.6-flash-20260921",
+        "total_tokens": 261460839101
+      },
+      {
+        "slug": "openai/gpt-6.3-astra-20261211",
+        "total_tokens": 230090311411
+      },
+      {
+        "slug": "anthropic/claude-sonnet-5.6-20261221",
+        "total_tokens": 220462907088
+      },
+      {
+        "slug": "z-ai/glm-5.4-20261202",
+        "total_tokens": 136709744481
+      },
+      {
+        "slug": "openai/gpt-6.1-sol-20260929",
+        "total_tokens": 125245616337
+      },
+      {
+        "slug": "xiaomi/mimo-v2.6-pro-20260921",
+        "total_tokens": 111525956466
+      },
+      {
+        "slug": "thinkingmachines/inkling-2-small-20261107",
+        "total_tokens": 105569936095
+      },
+      {
+        "slug": "google/gemini-helium-20261218",
+        "total_tokens": 92353000349
+      },
+      {
+        "slug": "perplexity/pplx-decider-v1.2-20261016",
+        "total_tokens": 77851175117
+      }
+    ],
+    "est_output_tokens": 9124767511294,
+    "energy_kwh": {
+      "low": 13528101.61642222,
+      "mid": 55458057.10603248,
+      "high": 237580899.21559548
+    },
+    "co2_kg": {
+      "low": 6173210.226473516,
+      "mid": 36856035.33455345,
+      "high": 241104834.83462864
+    },
+    "co2_kg_independent": {
+      "low": 22885864.690773144,
+      "mid": 36856035.33455345,
+      "high": 140783688.03148526
+    },
+    "co2_kg_embodied": {
+      "low": 1728498.863412585,
+      "mid": 14373853.780475851,
+      "high": 130196610.8106995
+    },
+    "co2_kg_total": {
+      "low": 7901709.0898861,
+      "mid": 51229889.11502928,
+      "high": 371301445.64532787
+    },
+    "co2_kg_market": {
+      "low": 5372954.006571749,
+      "mid": 34172793.58786382,
+      "high": 230413566.35401616
+    },
+    "water_liters": {
+      "low": 38405075.46024043,
+      "mid": 277306735.1652213,
+      "high": 1814094643.8849404
+    },
+    "by_origin": {
+      "CN": {
+        "co2_kg": {
+          "low": 3588489.1514507043,
+          "mid": 23237170.25795805,
+          "high": 164159439.50131133
+        },
+        "co2_kg_market": {
+          "low": 3588489.1514507043,
+          "mid": 23237170.25795805,
+          "high": 164159439.50131133
+        },
+        "water_liters": {
+          "low": 13873548.178089408,
+          "mid": 138846107.16394153,
+          "high": 1196434505.857429
+        }
+      },
+      "OTHER": {
+        "co2_kg": {
+          "low": 1597819.1628262154,
+          "mid": 10284035.460723002,
+          "high": 63813015.93977837
+        },
+        "co2_kg_market": {
+          "low": 1597819.1628262154,
+          "mid": 10284035.460723002,
+          "high": 63813015.93977837
+        },
+        "water_liters": {
+          "low": 18396996.76862382,
+          "mid": 103868758.1533023,
+          "high": 463809999.2786534
+        }
+      },
+      "US": {
+        "co2_kg": {
+          "low": 986901.9121965956,
+          "mid": 3334829.615872405,
+          "high": 13132379.393538857
+        },
+        "co2_kg_market": {
+          "low": 186645.69229482778,
+          "mid": 651587.869182774,
+          "high": 2441110.9129263908
+        },
+        "water_liters": {
+          "low": 6134530.513527188,
+          "mid": 34591869.84797746,
+          "high": 153850138.74885747
+        }
+      }
+    },
+    "by_open_closed": {
+      "open": {
+        "co2_kg": {
+          "low": 3683563.6895745327,
+          "mid": 23580249.428550545,
+          "high": 165366812.86438417
+        },
+        "co2_kg_market": {
+          "low": 3654470.935145938,
+          "mid": 23474595.038485367,
+          "high": 164987101.57925
+        },
+        "water_liters": {
+          "low": 14511559.538100883,
+          "mid": 142404834.71038115,
+          "high": 1211710910.1706743
+        }
+      },
+      "closed": {
+        "co2_kg": {
+          "low": 2489646.5368989846,
+          "mid": 13275785.906002913,
+          "high": 75738021.97024441
+        },
+        "co2_kg_market": {
+          "low": 1718483.07142581,
+          "mid": 10698198.549378464,
+          "high": 65426464.774766095
+        },
+        "water_liters": {
+          "low": 23893515.92213953,
+          "mid": 134901900.45484018,
+          "high": 602383733.7142657
+        }
+      }
+    },
+    "fairness": {
+      "rank_stability": {
+        "by_co2": {
+          "top_n": 10,
+          "ranks_changed": 8,
+          "max_displacement": 2
+        },
+        "by_efficiency": {
+          "top_n": 10,
+          "ranks_changed": 5,
+          "max_displacement": 5
+        }
+      },
+      "unweighted": {
+        "co2_kg": {
+          "low": 123464.20452947031,
+          "mid": 737120.7066910691,
+          "high": 4822096.696692573
+        }
+      }
+    },
+    "tiers": [
+      [
+        "minimax/minimax-m3-20260531",
+        "google/gemma-4-26b-a4b-it-20260403"
+      ],
+      [
+        "anthropic/claude-opus-5.5-20260921",
+        "typesafe/jev-1.16-20261216",
+        "moonshotai/kimi-k3.2-flash-20261221",
+        "qwen/qwen4-35b-a3b-20261203",
+        "anthropic/claude-haiku-5.5-20261007",
+        "z-ai/glm-5.3-20260816",
+        "google/gemini-4-neon-20261118",
+        "mistralai/mistral-5-nano-20261217",
+        "perplexity/pplx-decider-v1.3-20261112:free",
+        "typesafe/jev-1.14-20261014",
+        "typesafe/jev-1.13-20260917",
+        "minimax/minimax-m3.1-flash-20261019",
+        "deepseek/deepseek-v4-flash-20260423",
+        "anthropic/claude-opus-5.6-20261221",
+        "xiaomi/mimo-v2.6-flash-20260921",
+        "deepseek/deepseek-v4-flash-20260731",
+        "openai/gpt-6.3-astra-20261211",
+        "anthropic/claude-sonnet-5.6-20261221",
+        "openai/gpt-6.2-sol-20261117",
+        "anthropic/claude-sonnet-5.5-20260928",
+        "z-ai/glm-5.2-20260616",
+        "google/gemini-3.8-flash-20260902",
+        "nvidia/nemotron-3-ultra-550b-a55b-20260604:free",
+        "particle-ai/particle-1-20261027:free",
+        "z-ai/glm-5.4-20261202",
+        "openai/gpt-6.1-sol-20260929",
+        "deepseek/deepseek-v4-pro-20260813",
+        "google/gemma-4-31b-it-20260402",
+        "xiaomi/mimo-v2.6-pro-20260921",
+        "thinkingmachines/inkling-2-small-20261107",
+        "openai/gpt-6.1-terra-20261026",
+        "nvidia/nemotron-3.5-super-vl-20261015:free",
+        "google/gemini-helium-20261218",
+        "openai/gpt-5.6-luna-20260709",
+        "google/gemini-3-flash-preview-20251217",
+        "perplexity/pplx-decider-v1.2-20261016",
+        "anthropic/claude-fable-5.2-20261109"
+      ],
+      [
+        "deepseek/deepseek-v4.1-flash-20261214",
+        "deepseek/deepseek-v4.1-flash-20261017",
+        "tencent/hy4.1-flash-20261224",
+        "moonshotai/kimi-k3.1-pro-20261023",
+        "upstage/solar-mini-4-5-20261125",
+        "deepseek/deepseek-v4.1-flash-20260910",
+        "minimax/minimax-m4-20261203",
+        "z-ai/glm-5.3-flash-20260826",
+        "openai/gpt-6-luna-20260922",
+        "mistralai/mistral-5-flash-20261217",
+        "meta/muse-ember-1.1-20261208"
+      ]
+    ]
+  },
+  "fleet_rightsizing": {
+    "basis": "capability-matched substitution; region/grid/PUE held constant; operational CO2 only",
+    "avoidable_co2_kg": {
+      "low": 0.0,
+      "mid": 282703.313419965,
+      "high": 1552380.4346504428
+    },
+    "avoidable_pct_of_total": {
+      "low": 0.0,
+      "mid": 0.007670475428346564,
+      "high": 0.0064386118001955655
+    },
+    "models_included": 2,
+    "models_excluded_low_confidence": 0,
+    "capability_index_version": "Artificial Analysis Intelligence Index v4.3.2",
+    "capability_index_accessed": "2026-10-24"
+  }
+}
