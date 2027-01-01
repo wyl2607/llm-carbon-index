@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
 from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,22 +44,64 @@ def _history_index_path() -> Path:
     return hdir / "index.json"
 
 
-def _load_history_index() -> list[dict]:
-    """Load compact index if present; [] on missing or parse failure."""
+log = logging.getLogger(__name__)
+
+
+def _load_history_index() -> list[dict] | None:
+    """Load compact index; None when missing or corrupt/unreadable."""
     p = _history_index_path()
     if not p.exists():
-        return []
+        return None
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
         if isinstance(data, list):
-            return data
-    except Exception:  # noqa: S110 - same fallback pattern as grid.py / snapshot.py
-        pass
-    return []
+            if all(
+                isinstance(e, dict)
+                and isinstance(e.get("data_date"), str)
+                and isinstance(e.get("totals"), dict)
+                for e in data
+            ):
+                return data
+            log.warning(
+                "History index %s has malformed entries; rebuilding from history/*.json", p
+            )
+        else:
+            log.warning("History index %s is not a list; rebuilding from history/*.json", p)
+    except Exception as exc:
+        log.warning("History index %s is unreadable (%s); rebuilding from history/*.json", p, exc)
+    return None
+
+
+def _scan_history_entries() -> list[dict]:
+    """Extract lightweight entries from all history/*.json day files."""
+    hist_dir = config.OUTPUT_HISTORY_DIR
+    if not hist_dir.exists():
+        return []
+    entries: list[dict] = []
+    for hist_file in sorted(hist_dir.glob("*.json")):
+        if hist_file.name == "index.json":
+            continue
+        try:
+            with open(hist_file, "r", encoding="utf-8") as f:
+                day_data = json.load(f)
+            if not isinstance(day_data, dict):
+                log.warning(
+                    "Skipping corrupt history file %s: expected a JSON object, got %s",
+                    hist_file,
+                    type(day_data).__name__,
+                )
+                continue
+            entries.append({
+                "data_date": day_data["data_date"],
+                "totals": day_data["totals"],
+            })
+        except (json.JSONDecodeError, KeyError, OSError) as exc:
+            log.warning("Skipping corrupt history file %s: %s", hist_file, exc)
+    return entries
 
 
 def _write_history_index(entries: list[dict]) -> None:
-    """Write the index list deterministically (sorted by data_date)."""
+    """Write the index list deterministically (sorted by data_date), atomically."""
     p = _history_index_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     # stable order: chronological
@@ -66,21 +109,29 @@ def _write_history_index(entries: list[dict]) -> None:
         [e for e in entries if isinstance(e, dict) and "data_date" in e],
         key=lambda e: e.get("data_date", ""),
     )
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(ordered, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    tmp = p.with_name(p.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(ordered, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        os.replace(tmp, p)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def update_history_index(data_date: str, totals: dict) -> None:
     """Insert or replace the entry for data_date and persist index.
     Called after every history write so index stays in sync with committed goldens.
+    Rebuilds from history/*.json when the index is missing or corrupt so prior
+    days are never truncated from timeseries.json.
     """
-    entries = _load_history_index()
+    entries = _load_history_index() or []
+    if not entries:
+        entries = _scan_history_entries()
     entries = [e for e in entries if e.get("data_date") != data_date]
     entries.append({"data_date": data_date, "totals": totals})
     _write_history_index(entries)
-
-log = logging.getLogger(__name__)
 
 
 def _load_capability(path: Path | None = None) -> tuple[dict, str | None, str | None]:
@@ -495,36 +546,17 @@ def write_timeseries() -> None:
     if not hist_dir.exists():
         return
 
-    index_path = _history_index_path()
+    loaded = _load_history_index()
     timeseries: list[dict] = []
-    if index_path.exists():
-        try:
-            loaded = json.loads(index_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, list):
-                # keep only well-formed entries; preserve order from index (we keep it sorted)
-                timeseries = [
-                    {"data_date": e["data_date"], "totals": e["totals"]}
-                    for e in loaded
-                    if isinstance(e, dict) and "data_date" in e and "totals" in e
-                ]
-        except Exception:  # noqa: S110 - fallback to scan on corrupt index (consistent with project)
-            timeseries = []
+    if loaded:
+        timeseries = [
+            {"data_date": e["data_date"], "totals": e["totals"]}
+            for e in loaded
+        ]
 
     if not timeseries:
         # fallback: full scan (for legacy trees without index yet)
-        for hist_file in sorted(hist_dir.glob("*.json")):
-            # skip the index itself if it somehow matched glob in odd layout
-            if hist_file.name == "index.json":
-                continue
-            with open(hist_file, "r", encoding="utf-8") as f:
-                try:
-                    day_data = json.load(f)
-                    timeseries.append({
-                        "data_date": day_data["data_date"],
-                        "totals": day_data["totals"]
-                    })
-                except (json.JSONDecodeError, KeyError):
-                    continue
+        timeseries = _scan_history_entries()
 
     if timeseries:
         timeseries_path = config.OUTPUT_TIMESERIES_PATH

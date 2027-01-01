@@ -25,7 +25,6 @@ def run(date: str = "latest") -> dict:
     """Execute one pipeline run for the given date key and return the produced doc."""
     raw = fetch_rankings_daily(date)
     records = normalize(raw)
-    append_normalized(records)
 
     # Determine the data_date reflected by this run.
     # - For explicit YYYY-MM-DD: use it (fetch was pinned).
@@ -40,8 +39,19 @@ def run(date: str = "latest") -> dict:
         data_date = date
 
     # Filter to the day's records so estimate + totals are coherent for data_date.
-    # (append_normalized already received the full payload for multi-day safety.)
+    # Refuse to publish an empty/partial day before writing any file.
     day_records = [r for r in records if r["date"] == data_date]
+    if not any(
+        not r.get("is_other") and int(r.get("total_tokens", 0)) > 0
+        for r in day_records
+    ):
+        raise RuntimeError(
+            f"No publishable records for {data_date}: received {len(records)} row(s) "
+            f"({len(day_records)} for {data_date}), none modeled with total_tokens > 0; "
+            "refusing to overwrite published outputs"
+        )
+
+    append_normalized(records)
     estimates = estimate(day_records)
 
     doc = build_output(estimates, day_records, data_date)
